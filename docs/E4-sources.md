@@ -1,6 +1,6 @@
 # Eaton 480 V coordination checks
 
-Verified 24 December 2026. Original Eaton files are included for offline study.
+Verified 24 December 2026. Eaton's documents are copyrighted and not included here. Links go to Eaton's copies.
 
 ## Device cross-reference
 
@@ -14,7 +14,7 @@ All three are three-pole Power Defense breakers with 65 kA interrupting ratings 
 
 ## Reproduce the selectivity lookup
 
-[IA01200002E](IA01200002E.pdf#page=11), January 2024, Table 1, page 11. Locate the 225 A row in the PDG2 PXR block. Read across to the following PXR columns. Margins equal the table limit minus available current at the branch breaker load terminals.
+[IA01200002E](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/molded-case-circuit-breakers/selective-coordination-application-paper-ia01200002e.pdf#page=11), January 2024, Table 1, page 11. Locate the 225 A row in the PDG2 PXR block. Read across to the following PXR columns. Margins equal the table limit minus available current at the branch breaker load terminals.
 
 | Upstream trip range | Limit | 30.71 kA | 37.30 kA |
 |---|---:|---:|---:|
@@ -25,8 +25,8 @@ A negative margin means the table does not guarantee selectivity there. Check lo
 
 ## Curve index for E4
 
-- [TD012068EN](TD012068EN.pdf), November 2019. Use pages 5, 9 and 19 for PXR20D flat short delay, inverse short delay and instantaneous protection, respectively. Page 5 allows Ir = 1,200 A in the 700–1,600 A range. Nominal long-delay pickup is 110% of Ir. Page 19 gives a 17.5 kA fixed override with ±15% tolerance. Model this independently of adjustable delays. Keep the tested pair limit separate from the override pickup.
-- [TD013172EN](TD013172EN.pdf), March 2025. Confirm the installed Magnum trip unit. For PXR25 with I²t long delay, see pages 16–17 and 25–26. For PXR20, see pages 7–8 and 13–14. Check the main's fixed override and maintenance mode before reporting margins. No timing results are implied by this lookup.
+- [TD012068EN](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/molded-case-circuit-breakers/power-defense-molded-case-circuit-breakers/power-defense-time-current-curve-frame6-pd6-td012068en.pdf), November 2019. Use pages 5, 9 and 19 for PXR20D flat short delay, inverse short delay and instantaneous protection, respectively. Page 5 allows Ir = 1,200 A in the 700–1,600 A range. Nominal long-delay pickup is 110% of Ir. Page 19 gives a 17.5 kA fixed override with ±15% tolerance. Model this independently of adjustable delays. Keep the tested pair limit separate from the override pickup.
+- [TD013172EN](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/circuit-breakers/magnum-pxr/magnum-pxr-tcc-td013172en-2023_05.pdf), March 2025. Confirm the installed Magnum trip unit. For PXR25 with I²t long delay, see pages 16–17 and 25–26. For PXR20, see pages 7–8 and 13–14. Check the main's fixed override and maintenance mode before reporting margins. No timing results are implied by this lookup.
 
 ## Original Eaton downloads
 
