@@ -41,11 +41,11 @@ def margin_ms(main: str, main_delay: str, feeder: str, feeder_delay: str, ka: fl
     return short_time(main)[main_delay][0] - feeder_clear_ms(feeder, feeder_delay, ka)
 
 
-def main_pickup_ka(main: str) -> float:
-    """Lowest current at which the main's short-time element can pick up."""
+def main_pickup_ka(main: str, side: int = -1) -> float:
+    """Current at which the main's short-time element can (-1) or must (+1) pick up."""
     curves = CONFIG["curves"]
     tol = EATON[main]["short_tol"] if main in EATON else curves["mtz_short_tol"]
-    return curves["main"]["isd_a"] * (1 - tol) / 1e3
+    return curves["main"]["isd_a"] * (1 + side * tol) / 1e3
 
 
 def smallest_margin_ms(main: str, main_delay: str, feeder: str, feeder_delay: str,

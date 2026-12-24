@@ -134,3 +134,21 @@ def test_only_the_existing_board_fails_duty():
     """Every breaker keeps its interrupting capacity, including those past their selectivity limit."""
     assert [(r["source_mva"], r["item"]) for r in duty_rows() if not r["passes"]] == [
         (350, "Board, existing")]
+
+
+def test_every_main_clears_within_the_upgraded_board_withstand():
+    assert all(r["withstand_ok"] for r in ROWS.values())
+    assert min(r["withstand_margin_ms"] for r in ROWS.values()) == 300
+
+
+def test_relative_arc_energy_uses_total_clearing_time():
+    assert [ROWS[350, c]["relative_arc_energy"] for c in ("E4", "E4b", "S3")] == pytest.approx(
+        [1.0, 1.4545, 1.8182], abs=1e-4)
+
+
+def test_flat_delay_applies_above_both_mains_pickup_tolerance():
+    assert [main_pickup_ka(m, 1) for m in ("MPS", "MTZ2")] == pytest.approx([13.44, 14.08])
+
+
+def test_only_the_legacy_eaton_main_pair_is_manufacturer_verified():
+    assert {c for (_, c), r in ROWS.items() if r["main_pair"] == "manufacturer verified"} == {"E1"}

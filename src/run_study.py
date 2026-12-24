@@ -39,7 +39,7 @@ def duty_rows() -> list[dict]:
     """Available current where each device is installed, against its rating."""
     board = CONFIG["board"]
     items = [("Board, existing", "Assembly SCCR", "swbd", board["sccr_ka"]),
-             ("Board, alternative", "Assembly SCCR", "swbd", board["sccr_alternative_ka"])]
+             ("Board, upgraded", "Assembly SCCR", "swbd", board["upgrade"]["sccr_ka"])]
     items += [(d, v["model"], v["bus"], v["interrupting_ka"]) for d, v in CONFIG["devices"].items()]
     rows = []
     for mva in CONFIG["source_mva"]:
@@ -63,12 +63,17 @@ def sweep_rows() -> list[dict]:
 
 
 def config_rows() -> list[dict]:
+    """Relative arc energy is the main's clearing time over E4's, at one arcing current."""
+    board = CONFIG["board"]["upgrade"]
+    e4_ms = short_time("MPS")[CONFIGS["E4"]["main_delay"]][1]
     rows = []
     for mva in CONFIG["source_mva"]:
         close_in, end = ka("F2", mva), ka("F3", mva)
         for name, c in CONFIGS.items():
             limit = c["branch_limit_ka"]
             crossing = source_mva_at(limit, "F2")
+            timing = evaluate(c, close_in)
+            clear = timing["main_clear_ms"]
             rows.append({
                 "source_mva": mva, "config": name, "maker": c["maker"], "purpose": c["purpose"],
                 "main": c["main"], "feeder": c["feeder"], "branch": c["branch"],
@@ -77,7 +82,12 @@ def config_rows() -> list[dict]:
                 "branch_end_covered": end <= limit,
                 "limit_reached_mva": None if crossing == inf else crossing,
                 "main_pair": c["main_pair"],
-            } | evaluate(c, close_in))
+            } | timing | {
+                "withstand_margin_ms": board["withstand_ms"] - clear,
+                "withstand_ok": ka("F1", mva) <= board["withstand_ka"]
+                and clear <= board["withstand_ms"],
+                "relative_arc_energy": clear / e4_ms,
+            })
     return rows
 
 

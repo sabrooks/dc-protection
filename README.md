@@ -10,14 +10,14 @@ can invalidate a protection design even when every breaker keeps enough interrup
   selective to 65 kA with their branch breakers.
 - **Both fixes need the main retimed.** Switchboard faults then clear by 200 ms with Schneider. With
   Eaton, the fastest workable setting clears by 110 ms with a 6 ms margin (E4). The preferred setting clears by
-  160 ms with a 52 ms margin (E4b).
+  160 ms with a 52 ms margin (E4b), at 1.45 times the relative arc energy.
 
 **[Read the report](report.md)**
 
 ![Fault current against each published selectivity limit](figures/fig2_source_strength.png)
 
-Main-to-feeder selectivity is conditional for the legacy Eaton design and unverified for all others, so
-no design is claimed as fully coordinated. The path is a 1.2 MW portion of the
+Every feeder-to-branch limit is manufacturer verified. Main-to-feeder selectivity is manufacturer verified only for
+the legacy Eaton design and calculated for the rest, so no design is claimed as fully coordinated. The path is a 1.2 MW portion of the
 [10 MW data hall](https://github.com/sabrooks/dc-contingency).
 
 ## Reproduce

@@ -45,7 +45,7 @@ in 0.5 steps, plus OFF [7], also from an excerpt.
 | PDG5 → PDG2 | 30 kA | Same, Table 1, page 11 | Yes [16] |
 | PDG6 → PDG2 | 65 kA | Same, Table 1, page 11 | Yes [16] |
 | Magnum → HND | Total | Same, Table 9, page 55 | Yes, marked "T" [16] |
-| Magnum → PDG5 or PDG6 | Unverified | Not in the bulletin. Tables 8 to 10 cover Series C/G feeders only | Yes [16] |
+| Magnum → PDG5 or PDG6 | Calculated only | Not in the bulletin. Tables 8 to 10 cover Series C/G feeders only | Yes [16] |
 
 Eaton's guide uses the next larger row when a trip rating is not listed: 400 A for the HKD. The PDG6 limit is
 for the 700 to 1,600 A column, which includes the 1,200 A setting. Its breaker-to-breaker limits are test data. Its power-breaker results come from trip curves with
@@ -108,8 +108,10 @@ excerpt). The manufacturing status of the LCL3225 itself was not confirmed.
 3. **RJ delay:** the study uses setting 0 (20 ms minimum trip). The bulletin gives no minimum for use with the
    JJ. If the RJ needs 0.1 s, it clears by 140 ms and the main needs 0.3 s, clearing by 320 ms.
 4. **Magnum with PDG5 or PDG6:** no manufacturer selectivity result. The margins are calculated from trip bands.
-5. **Switchboard withstand time:** the board has an assumed current rating but no duration. It must withstand the
-   fault until the main clears, up to 110 ms (E4), 160 ms (E4b) or 200 ms (S3).
+5. **Switchboard withstand:** the upgraded board is specified at 65 kA for 30 cycles (500 ms) for both makers. This is
+   a design assumption. Eaton's design guide reports 30-cycle tests of its switchboards, but says UL 891 does not
+   recognize that rating [20]. No 30-cycle figure was found for a Schneider UL 891 board. UL 1558 switchgear is the
+   alternative.
 6. **Feeder conductors:** protection by the PDG6 is not checked.
 7. **MV protection:** the recloser must not reclose onto a transformer or switchboard fault. SEL-651R
    settings, clearing time and asymmetrical duty are not evaluated.
@@ -120,7 +122,9 @@ excerpt). The manufacturing status of the LCL3225 itself was not confirmed.
   the main. That would cut S3's switchboard fault time from 200 to 80 ms.
 - **PowerPacT PK feeder.** Table 15 [8] gives 50 kA with the JJ. Its 24 kA ±10% override [4] clears a PDU fault in
   25 ms, so the main could stay at 0.1 s. Its 50 kA rating leaves only 3.48 kA of interrupting margin.
-- **Arc-flash energy** at the switchboard for S1, S3, E4 and E4b.
+- **IEEE 1584 arc-flash study,** as a separate project. This study gives only a relative index. NEC 240.87 requires an
+  arc-energy reduction method for breakers that are rated or can be set to 1,200 A or more [21].
+- **Ground-fault coordination study,** required before implementation.
 
 ## Sources
 
@@ -143,3 +147,5 @@ excerpt). The manufacturing status of the LCL3225 itself was not confirmed.
 17. Eaton [TD013172EN](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/circuit-breakers/magnum-pxr/magnum-pxr-tcc-td013172en-2023_05.pdf), Magnum PXR curves, March 2025, pages 7, 14, 16 and 26
 18. [Eaton 480 V coordination checks](E4-sources.md), project owner's record
 19. Eaton [TD012068EN](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/molded-case-circuit-breakers/power-defense-molded-case-circuit-breakers/power-defense-time-current-curve-frame6-pd6-td012068en.pdf), Power Defense Frame 6 curves, November 2019, pages 5 and 19
+20. Eaton [DG015005EN](https://www.eaton.com/content/dam/eaton/products/design-guides---consultant-audience/eaton-swbd-ifs-design-guide-dg015005en.pdf), Integrated Facility System switchboard design guide, read as a search excerpt
+21. Schneider [FAQ FA291004](https://www.se.com/us/en/faqs/FA291004/), when the NEC requires arc-flash mitigation, read as a search excerpt

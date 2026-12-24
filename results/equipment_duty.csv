@@ -1,6 +1,6 @@
 source_mva,item,model,duty_ka,rating_ka,margin_ka,passes
 100,"Board, existing",Assembly SCCR,36.4507,42.0,5.5493,true
-100,"Board, alternative",Assembly SCCR,36.4507,65.0,28.5493,true
+100,"Board, upgraded",Assembly SCCR,36.4507,65.0,28.5493,true
 100,MV,"G&W Viper-ST, SEL-651R",4.1837,16.0,11.8163,true
 100,MTZ2,"Schneider MasterPacT MTZ2-32 H1, MicroLogic 6.0 X",36.4507,65.0,28.5493,true
 100,PJ,"Schneider PowerPacT PJL36120U44A, MicroLogic 6.0 A",36.4507,65.0,28.5493,true
@@ -13,7 +13,7 @@ source_mva,item,model,duty_ka,rating_ka,margin_ka,passes
 100,PDG2,"Eaton PDG23M0225B2NN, PXR 10",30.7059,65.0,34.2941,true
 100,PDG6,"Eaton PDG63M1600D4MN, PXR 20D",36.4507,65.0,28.5493,true
 350,"Board, existing",Assembly SCCR,46.5181,42.0,-4.5181,false
-350,"Board, alternative",Assembly SCCR,46.5181,65.0,18.4819,true
+350,"Board, upgraded",Assembly SCCR,46.5181,65.0,18.4819,true
 350,MV,"G&W Viper-ST, SEL-651R",14.6429,16.0,1.3571,true
 350,MTZ2,"Schneider MasterPacT MTZ2-32 H1, MicroLogic 6.0 X",46.5181,65.0,18.4819,true
 350,PJ,"Schneider PowerPacT PJL36120U44A, MicroLogic 6.0 A",46.5181,65.0,18.4819,true

@@ -12,6 +12,7 @@ from math import ceil, inf
 
 import polars as pl
 
+from coordination import main_pickup_ka
 from fig_oneline import draw as draw_oneline
 from fig_results import draw_all
 from hand_check import CABLE_OHM, fault_ka, source_mva_at
@@ -34,7 +35,6 @@ def table(header, rows, right=()):
 
 
 def summary() -> str:
-    main = {"unverified": "Unverified", "conditional": "Total, with conditions [P]"}
     rows = []
     for r in read("configurations").filter(pl.col("source_mva") == STRONG).iter_rows(named=True):
         covered = "Covered" if r["branch_covered"] else "**Not covered**"
@@ -43,10 +43,41 @@ def summary() -> str:
         rows.append([
             f"**{r['config']}** {r['maker']}", f"{r['feeder']} → {r['branch']}", r["purpose"],
             f"{covered}, {r['branch_limit_ka']:g} kA",
-            main[r["main_pair"]], *ms])
-    return table(["Case", "Feeder → branch", "Change", "Branch selectivity [P]",
-                  "Main to feeder", "Feeder clears PDU fault by [P]", "Margin at PDU fault [C]",
+            r["main_pair"].capitalize(), *ms])
+    return table(["Case", "Feeder → branch", "Change", "Branch pair at 37.3 kA [P]",
+                  "Main to feeder evidence", "Feeder clears PDU fault by [P]", "Margin at PDU fault [C]",
                   "Smallest margin [C]", "Main clears bus fault by [P]"], rows)
+
+
+def verification() -> str:
+    """Each breaker pair, its evidence class and what that evidence shows at the strong source."""
+    df = read("configurations").filter(pl.col("source_mva") == STRONG)
+    names = {"MTZ2": "MTZ2", "MPS": "Magnum"}
+    branch, main = {}, {}
+    for r in df.iter_rows(named=True):
+        verdict = "covers" if r["branch_covered"] else "**does not cover**"
+        branch[f"{r['maker']} {r['feeder']} → {r['branch']}"] = (
+            "Manufacturer verified", (f"Published to {r['branch_limit_ka']:g} kA, which {verdict} the "
+            f"{r['close_in_ka']:.1f} kA fault"))
+        found = ("Published as total, with instantaneous off" if r["main_pair"] != "calculated" else
+                 "Trip bands only" + (". Assumes 6.0 X times match the 6.0 A" if r["main"] == "MTZ2"
+                                      else ""))
+        main[f"{r['maker']} {names[r['main']]} → {r['feeder']}"] = (r["main_pair"].capitalize(), found)
+    mv = {"MV recloser → either main": ("Unverified", "No recloser curve or settings")}
+    return table(["Breaker pair", "Verification", "What it shows"],
+                 [[k, *v] for k, v in (branch | main | mv).items()])
+
+
+def tradeoff() -> str:
+    """Withstand and relative arc energy for the three retimed designs."""
+    df = read("configurations").filter(pl.col("source_mva") == STRONG)
+    rows = [df.row(by_predicate=pl.col("config") == n, named=True) for n in ("E4", "E4b", "S3")]
+    return table(["Case", "Main delay setting", "Main clears bus fault by [P]", "Room to 500 ms [C]",
+                  "Relative arc energy [C]", "Smallest margin [C]"], [
+        [f"**{r['config']}**", f"{CONFIG['configs'][r['config']]['main_delay']} s",
+         f"{r['main_clear_ms']:.0f} ms", f"{r['withstand_margin_ms']:.0f} ms",
+         f"{r['relative_arc_energy']:.2f}", f"{r['smallest_margin_ms']:.0f} ms"] for r in rows],
+        right=(1, 2, 3, 4, 5))
 
 
 def faults() -> str:
@@ -111,6 +142,10 @@ def main():
         "dss_python": version("dss-python"),
         "polars": version("polars"),
         "table:summary": summary(),
+        "slowest_ms": f"{read('configurations')['main_clear_ms'].max():.0f}",
+        "flat_ka": f"{max(main_pickup_ka(m, 1) for m in ('MTZ2', 'MPS')):.1f}",
+        "table:verification": verification(),
+        "table:tradeoff": tradeoff(),
         "table:faults": faults(),
         "table:thresholds": thresholds(),
         "table:duty": duty(),

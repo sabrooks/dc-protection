@@ -9,7 +9,11 @@ fault_r_ohm = 1e-6              # per phase; the solver needs a small nonzero fa
 
 [board]
 sccr_ka = 42.0                  # existing assembly, rms symmetrical at 480 V
-sccr_alternative_ka = 65.0
+
+[board.upgrade]                 # design assumption for both makers, pending manufacturer confirmation
+sccr_ka = 65.0                  # 480Y/277 V, 3,200 A
+withstand_ka = 65.0
+withstand_ms = 500.0            # 30 cycles at 60 Hz
 
 [faults]                        # intended primary and backup devices
 F1 = { bus = "swbd", primary = "M", backup = "MV" }
@@ -37,17 +41,19 @@ PDG2 = { model = "Eaton PDG23M0225B2NN, PXR 10", bus = "pdua", interrupting_ka =
 PDG6 = { model = "Eaton PDG63M1600D4MN, PXR 20D", bus = "swbd", interrupting_ka = 65.0 }
 
 # Study configurations. branch_limit_ka is the published feeder-to-branch selectivity limit.
-# main_pair is the evidence for main-to-feeder selectivity. Delays are short-time settings in
+# main_pair classifies the main-to-feeder evidence: "manufacturer verified" (published selectivity
+# table), "calculated" (published trip bands) or "unverified". Every branch pair is manufacturer
+# verified up to its limit. Delays are short-time settings in
 # seconds, except "I", the HND's fastest. Every feeder uses its fastest delay.
 [configs]
-S1 = { maker = "Schneider", purpose = "Original design", main = "MTZ2", feeder = "PJ", branch = "JJ", branch_limit_ka = 36.3, main_pair = "unverified", feeder_delay = "0", main_delay = "0.1" }
-S2 = { maker = "Schneider", purpose = "Feeder replaced", main = "MTZ2", feeder = "RJ", branch = "JJ", branch_limit_ka = 65.0, main_pair = "unverified", feeder_delay = "0", main_delay = "0.1" }
-S3 = { maker = "Schneider", purpose = "Feeder replaced, main retimed", main = "MTZ2", feeder = "RJ", branch = "JJ", branch_limit_ka = 65.0, main_pair = "unverified", feeder_delay = "0", main_delay = "0.2" }
-E1 = { maker = "Eaton", purpose = "Legacy baseline", main = "MPS", feeder = "HND", branch = "HKD", branch_limit_ka = 18.0, main_pair = "conditional", feeder_delay = "I", main_delay = "0.1" }
-E2 = { maker = "Eaton", purpose = "Modern replacement", main = "MPS", feeder = "PDG5", branch = "PDG2", branch_limit_ka = 30.0, main_pair = "unverified", feeder_delay = "0.05", main_delay = "0.1" }
-E3 = { maker = "Eaton", purpose = "Improved selectivity", main = "MPS", feeder = "PDG6", branch = "PDG2", branch_limit_ka = 65.0, main_pair = "unverified", feeder_delay = "0.05", main_delay = "0.1" }
-E4 = { maker = "Eaton", purpose = "Main retimed, fastest", main = "MPS", feeder = "PDG6", branch = "PDG2", branch_limit_ka = 65.0, main_pair = "unverified", feeder_delay = "0.05", main_delay = "0.11" }
-E4b = { maker = "Eaton", purpose = "Main retimed for margin", main = "MPS", feeder = "PDG6", branch = "PDG2", branch_limit_ka = 65.0, main_pair = "unverified", feeder_delay = "0.05", main_delay = "0.16" }
+S1 = { maker = "Schneider", purpose = "Original design", main = "MTZ2", feeder = "PJ", branch = "JJ", branch_limit_ka = 36.3, main_pair = "calculated", feeder_delay = "0", main_delay = "0.1" }
+S2 = { maker = "Schneider", purpose = "Feeder replaced", main = "MTZ2", feeder = "RJ", branch = "JJ", branch_limit_ka = 65.0, main_pair = "calculated", feeder_delay = "0", main_delay = "0.1" }
+S3 = { maker = "Schneider", purpose = "Feeder replaced, main retimed", main = "MTZ2", feeder = "RJ", branch = "JJ", branch_limit_ka = 65.0, main_pair = "calculated", feeder_delay = "0", main_delay = "0.2" }
+E1 = { maker = "Eaton", purpose = "Legacy baseline", main = "MPS", feeder = "HND", branch = "HKD", branch_limit_ka = 18.0, main_pair = "manufacturer verified", feeder_delay = "I", main_delay = "0.1" }
+E2 = { maker = "Eaton", purpose = "Modern replacement", main = "MPS", feeder = "PDG5", branch = "PDG2", branch_limit_ka = 30.0, main_pair = "calculated", feeder_delay = "0.05", main_delay = "0.1" }
+E3 = { maker = "Eaton", purpose = "Improved selectivity", main = "MPS", feeder = "PDG6", branch = "PDG2", branch_limit_ka = 65.0, main_pair = "calculated", feeder_delay = "0.05", main_delay = "0.1" }
+E4 = { maker = "Eaton", purpose = "Main retimed, fastest", main = "MPS", feeder = "PDG6", branch = "PDG2", branch_limit_ka = 65.0, main_pair = "calculated", feeder_delay = "0.05", main_delay = "0.11" }
+E4b = { maker = "Eaton", purpose = "Main retimed for margin", main = "MPS", feeder = "PDG6", branch = "PDG2", branch_limit_ka = 65.0, main_pair = "calculated", feeder_delay = "0.05", main_delay = "0.16" }
 
 # Schneider timing. Instantaneous is OFF on the main and feeder, as the selectivity table assumes.
 # MicroLogic short-time element, I2t off, by delay setting: [minimum trip, maximum clearing] in ms.

@@ -8,8 +8,8 @@ Keep the PJ as the baseline. Model an RJ as the revised feeder. A fault at the e
 |---|---:|---:|---:|---|
 | PJ 1,200 A → JJ 225 A | 37.30 kA | 26.69 kA | 36.3 kA | Branch end covered by table. Terminal exceeds limit |
 | RJ 1,200 A → JJ 225 A | 37.30 kA | 26.69 kA | 65 kA | Both covered with 27.70 kA terminal margin |
-| MTZ2-32 H1 → PJ | 46.52 kA | 37.30 kA | Unverified | Open |
-| MTZ2-32 H1 → RJ | 46.52 kA | 37.30 kA | Unverified | Open |
+| MTZ2-32 H1 → PJ | 46.52 kA | 37.30 kA | Calculated | Open |
+| MTZ2-32 H1 → RJ | 46.52 kA | 37.30 kA | Calculated | Open |
 
 Currents are supplied study values. The downstream terminal current governs each pair. Exceeding a table limit means selectivity is unproven there. It does not predict simultaneous trips.
 

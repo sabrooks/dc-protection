@@ -16,12 +16,15 @@ lost on one 1.2 MW path, and what each manufacturer's fix costs.
   original 0.1 s setting. Retiming fixes that. Main-bus faults then clear by 200 ms with Schneider (S3).
   With Eaton, the fastest workable setting clears them by 110 ms with a 6 ms margin (E4). The preferred setting
   takes 160 ms and has a 52 ms margin (E4b).
-- **The switchboard also runs out.** Its 42 kA rating is exceeded at {{board_mva}} MVA.
+- **The switchboard also runs out.** Its 42 kA rating is exceeded at {{board_mva}} MVA. The upgrade is specified at
+  65 kA for 30 cycles, a design assumption that needs manufacturer confirmation.
+- **E4b is the preferred candidate, conditionally.** It trades 1.45 times E4's relative arc energy for the added margin.
 
 No configuration is proven selective from end to end. Section 8 lists what is still open.
 
 *Evidence labels: **[P]** published by the manufacturer, **[C]** calculated here, **[A]** study assumption.
-Tables are generated from [`results/`](results) by `src/build_report.py`.*
+Breaker pairs also carry one of the three classifications in section 1. Tables are generated from
+[`results/`](results) by `src/build_report.py`.*
 
 ## 1. Comparison at 350 MVA
 
@@ -31,6 +34,19 @@ Tables are generated from [`results/`](results) by `src/build_report.py`.*
 breakers will trip. The PDU fault is a bolted fault at PDU A. "Smallest margin" is the least at any current
 from the main's short-time pickup up to that fault, and is the value the acceptance criterion uses. If feeder A
 sticks, the main must clear the fault and healthy block B is lost in every case.
+
+### How each breaker pair is verified
+
+| Classification | Meaning |
+|---|---|
+| **Manufacturer verified** | Published selective coordination tables |
+| **Calculated** | Manufacturer trip curves and tolerance-band analysis |
+| **Unverified** | Insufficient equipment or manufacturer data |
+
+{{table:verification}}
+
+"Manufacturer verified" means a limit is published. The pair is selective only up to that limit, so a verified pair
+can still fall short of the fault.
 
 ## 2. The system
 
@@ -89,7 +105,7 @@ The published times already include trip-unit tolerance and breaker opening [P],
 
 S3 clears main-bus faults faster than any other RJ setting with a positive margin. **The cost is 60 ms more
 fault duration at the switchboard.** At the same current, incident energy rises roughly in
-proportion to clearing time, about 43 %. This study does not calculate arc flash.
+proportion to clearing time, about 43 %. Section 7 compares the retimed designs.
 
 ![Figure 6a](figures/fig6a_timeline.png)
 
@@ -144,12 +160,12 @@ delay alone would add 30 ms. The other 16 ms comes from the tighter tolerance, w
 last 10 ms step, from 0.15 s, therefore gains 22 ms of margin.
 
 E4b suits a design that values margin over clearing speed. Its margin is close to S3's 60 ms, and bus faults clear
-40 ms sooner. It remains subject to full coordination, equipment withstand and arc-flash checks. Compared with E4,
-bus faults can last about 45 % longer, and incident energy rises roughly in proportion.
+40 ms sooner. Section 7 gives its cost in arc energy, and section 8 its conditions.
 
 The main's maintenance mode must also be off in normal operation. The MPS-832 has no
 fixed instantaneous trip [P]. Eaton lists the Magnum and HND as totally coordinated [P], with suitable settings.
-**Its bulletin has no result for the Magnum with the PDG5 or PDG6**, so those margins are calculated only.
+**Its Table 9 covers the Magnum with Series C and G breakers only**, so the PDG5 and PDG6 pairings are
+classified as calculated.
 
 **Why not a current-limiting branch breaker?** An earlier version of this study used Eaton's LCL, which is
 published as selective with the HND to 65 kA. It is kept only as a historical comparison. Eaton's November
@@ -162,7 +178,30 @@ UL assemblies.
 
 **Every breaker passes, and only the existing 42 kA switchboard fails.** Passing this check says nothing about
 selectivity: the PJ, HND and PDG5 all pass it. The switchboard needs a higher rating, because changing breakers or
-settings does not fix it. The Magnum main also has an 85 kA short-time withstand rating [P]. This is a symmetrical-current screen and does not include X/R adjustments.
+settings does not fix it. This is a symmetrical-current screen and does not include X/R
+adjustments.
+
+### Specification for the upgraded switchboard
+
+The existing 42 kA board stays in the study as the deficient baseline. The same upgrade applies to both
+manufacturers.
+
+| Parameter | Design requirement [A] |
+|---|---|
+| Voltage | 480Y/277 V |
+| Continuous current | 3,200 A |
+| Short-circuit current rating | 65 kA |
+| Short-time withstand | 65 kA for 30 cycles (500 ms at 60 Hz) |
+| Maximum available fault current [C] | 46.52 kA |
+
+**Every case meets the 500 ms limit.** The slowest main clears a switchboard fault by {{slowest_ms}} ms. Both mains
+have enough short-time withstand of their own: 65 kA for the MTZ2 and 85 kA for the Magnum [P].
+
+**This rating is a design assumption pending manufacturer confirmation.** Eaton reports testing switchboard bus
+at 30 cycles, but its design guide says that UL 891, the switchboard standard, does not recognize a 30-cycle
+rating. The assembly may therefore need specific test evidence, or be low-voltage switchgear built to UL 1558
+instead. The check also assumes that the main operates. If it fails, the MV recloser must clear the fault, and its
+time is not modeled.
 
 ## 7. Comparing the strategies
 
@@ -177,22 +216,47 @@ margin. E4b and S3 have similar margins, 52 and 60 ms, and E4b clears bus faults
 
 This compares two sets of published data and assumed settings, not the two manufacturers in general.
 
-## 8. Conclusions and open items
+### Relative arc energy at the switchboard
 
-**S3 and E4b are the design candidates.** Both are covered at the branch and have a positive calculated margin at
-every current. E4 also meets the criterion and marks the fastest feasible setting, but with little room. None of the
-three has a manufacturer result between the main and the feeder. E2 should not be built as
-drawn for this fault level.
+With everything else equal, incident energy is proportional to arc duration. The index is each main's maximum
+total clearing time divided by E4's, at the same assumed arcing current:
+
+{{table:tradeoff}}
+
+The main's delay is flat, so the index holds for any arcing current above {{flat_ka}} kA, where both mains are certain to
+pick up on short-time. Below that, a main may fall back to its long-time delay and take seconds. **The index ranks
+these designs only.** It is not an incident energy, and no cal/cm² value or PPE category can be taken from it.
+
+## 8. Recommendation and open items
+
+![Figure 9](figures/fig9_decision.png)
+
+**The decision is how much clearing time to give up for coordination margin.**
+
+- **E4** is the minimum clearing time that satisfies the modeled criterion, with 6 ms to spare.
+- **E4b** adds 46 ms of margin, with 1.45 times E4's relative arc energy.
+- **S3** is the Schneider alternative: 60 ms of margin at 1.82 times E4's relative arc energy.
+
+At 0.2 s, the Eaton main clears by 200 ms, the same as S3, with 90 ms of margin. E4b is preferred because it already
+has most of S3's margin and clears sooner.
+
+**E4b is the preferred design candidate, on three conditions:**
+
+1. The switchboard's 65 kA, 30-cycle withstand is confirmed by its manufacturer.
+2. An arc-flash assessment accepts the longer clearing time.
+3. Eaton confirms selectivity between the Magnum and the PDG6.
+
+E2 should not be built as drawn for this fault level.
 
 | Open item | Affects |
 |---|---|
-| MTZ2 with PJ or RJ: no manufacturer selectivity result found | S1, S2, S3 |
+| MTZ2 with PJ or RJ: calculated only, no manufacturer selectivity result found | S1, S2, S3 |
 | Main's MicroLogic 6.0 X times assumed equal to the published 6.0 A times | S1, S2, S3 |
 | Minimum RJ delay for use with the JJ is not published. At 0.1 s, the main would need 0.3 s | S2, S3 |
-| Magnum PXR with PDG5 or PDG6: no manufacturer selectivity result | E2, E3, E4, E4b |
-| Switchboard withstand time is not specified. A 3-cycle (50 ms) rating would be shorter than every main clearing time here | All |
-| Arc-flash energy at the switchboard | S3, E4, E4b |
-| Ground-fault settings of the LSIG main | E1, E2, E3, E4, E4b |
+| Magnum PXR with PDG5 or PDG6: calculated only, no manufacturer selectivity result | E2, E3, E4, E4b |
+| Upgraded switchboard: 65 kA, 30-cycle withstand assumed, to be confirmed for the exact assembly | All |
+| Incident energy at the switchboard (IEEE 1584), and the arc-energy reduction method that NEC 240.87 requires for breakers of 1,200 A and up | All |
+| Ground-fault coordination study | All |
 | Branch settings for low-level faults, which the selectivity tables do not cover | All |
 | Conductor protection with a 1,600 A feeder frame set to 1,200 A | E3, E4, E4b |
 
@@ -209,11 +273,17 @@ drawn for this fault level.
 | Magnum main bands [P] | TD013172EN, March 2025, pages 7 and 16 |
 | Fault currents, thresholds and margins [C] | OpenDSS model and Python, checked by {{n_tests}} automated tests |
 | Main breaker, trip unit and delay choices [A] | Project owner's specification: MPS-832, PXR 25 LSIG |
+| Upgraded switchboard rating [A] | Design requirement, pending manufacturer confirmation |
 | Network, loads and curve settings [A] | `cases.toml` and `model/lv_path.dss` |
 
 Links, ratings and caveats are in [devices and sources](docs/devices.md).
 
-**Out of scope.** ZSI, arc-flash energy, ground faults, motor contribution, recloser settings and an ETAP
+**Ground faults are excluded.** This study evaluates phase overcurrent protection under bolted three-phase fault
+conditions. Ground-fault protection, including LSIG ground-fault pickup, delay settings, neutral sensing and
+ground-fault coordination, is outside the scope of this analysis. A separate ground-fault coordination study is
+required before implementation.
+
+**Also out of scope.** ZSI, incident energy in cal/cm², motor contribution, recloser settings and an ETAP
 comparison. No ETAP results are claimed.
 
 **Reproduce.** See [README](README.md). Built with DSS-Python {{dss_python}} and Polars {{polars}}.

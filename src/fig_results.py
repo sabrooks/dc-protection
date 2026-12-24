@@ -1,4 +1,4 @@
-"""Figures 2 to 8, from results/ and cases.toml."""
+"""Figures 2 to 9, from results/ and cases.toml."""
 
 import numpy as np
 import polars as pl
@@ -336,8 +336,8 @@ def strategies():
                      f"Published selectivity limit minus the {close:.1f} kA close-in fault at 350 MVA, "
                      "before and after each step",
                      "Kiloampere values: published limits less calculated fault current. Times: "
-                     "calculated from published bands. No main-to-feeder pair is confirmed by the "
-                     "manufacturer\nfor S1–S3 or E2–E4b.", top=0.79, bottom=0.18, left=0.19, right=0.62)
+                     "calculated from published bands. Main-to-feeder evidence is calculated, not "
+                     "manufacturer\nverified, for S1–S3 and E2–E4b.", top=0.79, bottom=0.18, left=0.19, right=0.62)
     for k, (a, b, step, effect) in enumerate(rows):
         y, color = -k, BLUE if a[0] == "S" else ORANGE
         x0, x1 = (CONFIGS[n]["branch_limit_ka"] - close for n in (a, b))
@@ -368,9 +368,58 @@ def strategies():
     save(fig, "fig8_strategies.png")
 
 
+def decision():
+    """Smallest margin against main clearing time for the retimed designs."""
+    df = pl.read_csv(RESULTS / "configurations.csv").filter(pl.col("source_mva") == 350)
+    m = pl.read_csv(RESULTS / "timing_margins.csv", schema_overrides={
+        "feeder_delay": pl.String, "main_delay": pl.String})
+    fig, ax = titled((10, 6.6), "Figure 9. E4b buys 46 ms of margin for 50 ms of clearing time",
+                     "Smallest main-to-feeder margin against the main's maximum clearing time for a "
+                     "switchboard fault, 350 MVA source",
+                     "Margins are calculated from published trip bands, not manufacturer verified. "
+                     "Relative arc energy: clearing time divided by E4's, at the same arcing current.\n"
+                     "Small points: other main delays with the same feeder. S3 assumes MicroLogic "
+                     "6.0 X times match the published 6.0 A times.", top=0.85, bottom=0.17)
+    ax.axhspan(-20, 0, color="#f7e4e4", zorder=0)
+    ax.axhline(0, color=CRITICAL, lw=1.6, zorder=1)
+    ax.text(250, -2, "Fails the criterion: margin must be above 0", fontsize=9, color=INK,
+            ha="right", va="top")
+    for feeder, delay, color in (("PDG6", "0.05", ORANGE), ("RJ", "0", BLUE)):
+        d = m.filter((pl.col("feeder") == feeder) & (pl.col("feeder_delay") == delay)
+                     & pl.col("main_clear_ms").is_between(90, 210)).sort("main_clear_ms")
+        x, y = d["main_clear_ms"].to_list(), d["smallest_margin_ms"].to_list()
+        ax.plot(x, y, color=color, lw=1.4, alpha=0.6, zorder=2)
+        ax.plot(x, y, "o", ms=6, color=color, mec=SURFACE, mew=1, zorder=3)
+    for x, y, text, ha, dx, dy in ((100, 0, "E3 · 0.1 s", "center", 0, -5),
+                                   (150, 30, "0.15 s", "left", 3, -4),
+                                   (200, 90, "0.2 s", "left", 3, 0),
+                                   (140, 0, "S2 · 0.1 s", "center", 0, -5)):
+        ax.text(x + dx, y + dy, text, fontsize=9, color=GRAY, ha=ha, va="center")
+    for name, note, dx, dy, ha in (
+            ("E4", "fastest feasible", 2, 19, "right"),
+            ("E4b", "preferred candidate", -4, 15, "right"),
+            ("S3", "Schneider alternative", 4, -12, "left")):
+        r = df.row(by_predicate=pl.col("config") == name, named=True)
+        x, y = r["main_clear_ms"], r["smallest_margin_ms"]
+        ax.plot(x, y, "o", ms=13, color=BLUE if name[0] == "S" else ORANGE, mec=SURFACE, mew=2,
+                zorder=5)
+        ax.text(x + dx, y + dy, f"{name}, {note}\n{y:.0f} ms margin, clears by {x:.0f} ms\n"
+                f"relative arc energy {r['relative_arc_energy']:.2f}", fontsize=9.5, color=INK,
+                ha=ha, va="center", fontweight="bold", linespacing=1.35)
+    ax.set(xlim=(60, 252), ylim=(-12, 105), xlabel="Main clears a switchboard fault by, ms",
+           ylabel="Smallest margin at any current, ms")
+    ax.grid(True, color=GRID, lw=0.8)
+    clean(ax)
+    ax.legend(handles=[Patch(color=ORANGE, label="Eaton Magnum with PDG6"),
+                       Patch(color=BLUE, label="Schneider MTZ2 with RJ")],
+              loc="upper left", frameon=False, fontsize=9)
+    save(fig, "fig9_decision.png")
+
+
 def draw_all():
     for f in (source_strength, feeder_tcc, main_retiming, selectivity_limits, timeline,
-              eaton_tcc, eaton_retiming, margin_heatmap, strategies):
+              eaton_tcc, eaton_retiming, margin_heatmap, strategies,
+              decision):
         f()
 
 

@@ -51,7 +51,7 @@ def test_only_devices_upstream_of_the_fault_carry_it(fault, carrying):
 def test_board_screen():
     b = CONFIG["board"]
     weak, strong = (solve_fault("F1", mva)["fault"] / 1e3 for mva in (100, 350))
-    assert weak < b["sccr_ka"] < strong < b["sccr_alternative_ka"]
+    assert weak < b["sccr_ka"] < strong < b["upgrade"]["sccr_ka"]
     assert strong - b["sccr_ka"] == pytest.approx(4.52, abs=0.01)
 
 
