@@ -1,5 +1,7 @@
 # Selective coordination in data centers under increasing utility fault levels
 
+<img src="figures/dc-protection-one-pager.png" alt="One-page summary: a stronger utility can undo breaker selectivity, and the fix is a new feeder breaker plus a slower main. Eaton design E4b is preferred, with conditions" width="816">
+
 When a utility connection gets stronger, do the breakers in a data center still trip in the right order?
 This study tests one 480 V path with Schneider and Eaton breakers, from 100 to 350 MVA. Rising fault current
 can invalidate a protection design even when every breaker keeps enough interrupting capacity.
