@@ -1,18 +1,16 @@
 """Figures 2 to 8, from results/ and cases.toml."""
 
-from math import ceil
-
 import numpy as np
 import polars as pl
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter
 
 from hand_check import source_mva_at
 from network import CONFIG
 from run_study import RESULTS
 from style import BLUE, CRITICAL, GRAY, GRID, INK, LIGHT, ORANGE, SURFACE, clean, save, titled
-from tcc import band, hkd_band, hnd_band
+from tcc import band, hkd_band, hnd_band, pxr_band
 
 DEVICES, CONFIGS, CURVES = CONFIG["devices"], CONFIG["configs"], CONFIG["curves"]
 
@@ -152,7 +150,7 @@ def selectivity_limits():
         ax.text(limit - 1 if inside else max(limit, hi) + 1, y,
                 f"{limit:g} kA · {verdict}", va="center", ha="right" if inside else "left",
                 fontsize=9.5, fontweight="bold", color=INK, zorder=4)
-    names = {"E3": "E3, E4", "S2": "S2, S3"}
+    names = {"E3": "E3, E4, E4b", "S2": "S2, S3"}
     ax.set_yticks([4 - k for k in range(5)], [
         f"{names.get(n, n)} · {CONFIGS[n]['feeder']} to {CONFIGS[n]['branch']}" for n in rows])
     ax.set(xlim=(0, 72), ylim=(-0.5, 4.5), xlabel="Selective up to, kA rms symmetrical")
@@ -163,49 +161,82 @@ def selectivity_limits():
     save(fig, "fig5_selectivity_limits.png")
 
 
+def _fill(ax, i, low, high, color):
+    seen = np.isfinite(low)
+    ax.fill_between(i[seen], np.maximum(low[seen], 1e-3), np.minimum(high[seen], 1e5),
+                    color=color, alpha=0.28, lw=0, zorder=2)
+    for t in (low, high):
+        ok = np.isfinite(t)
+        ax.plot(i[ok], np.maximum(t[ok], 1e-3), color=color, lw=1.6, zorder=3)
+
+
 def eaton_tcc():
-    faults = _fault_range("F2")
-    fig, ax = titled((10, 7.4), "Figure 6b. At these fault currents, the HND bypasses its delay setting",
+    c = CONFIGS["E1"]
+    fig, ax = titled((10, 7.6), "Figure 6b. In E1, the main stands clear, but feeder and branch overlap",
                      "Eaton E1 trip bands from the published curves. Shaded column: close-in branch "
                      "or PDU A fault, 100 to 350 MVA source",
-                     "HND: TD012029EN, SC-5376-92A, 1,200 A, short-time 6,000 A at 300 ms (its longest "
-                     "delay). HKD: TD012034EN, SC-4118-87B, published envelope for 5 to 10 x In,\n"
-                     "before magnetic-setting tolerance. The Magnum PXR main is not drawn: no readable "
-                     "copy of its curve was found. Current limiting by the HKD is not included.",
+                     "Main: Magnum PXR, TD013172EN, 12,800 A at 0.1 s. Feeder: HND, SC-5376-92A, 6,000 A "
+                     "at its fastest delay. Branch: HKD, SC-4118-87B, envelope for 5 to 10 x In\n"
+                     "before setting tolerance. Current limiting by the HKD is not included. Main "
+                     "pickups are assumed. Its trip unit is a PXR 25 with instantaneous off.",
                      bottom=0.17)
-    _tcc_axes(ax, faults)
+    _tcc_axes(ax, _fault_range("F2"))
     ax.set(xlim=(200, 9e4), ylim=(0.003, 1000), ylabel="Time, s")
     i = np.geomspace(200, 49e3, 6000)
-    for f, color in ((hnd_band, BLUE), (hkd_band, ORANGE)):
-        low, high = f(i)
-        seen = np.isfinite(low)
-        ax.fill_between(i[seen], np.maximum(low[seen], 1e-3), np.minimum(high[seen], 1e5),
-                        color=color, alpha=0.28, lw=0, zorder=2)
-        for t in (low, high):
-            ok = np.isfinite(t)
-            ax.plot(i[ok], np.maximum(t[ok], 1e-3), color=color, lw=1.6, zorder=3)
-    ax.text(2900, 125, "HND feeder", fontsize=10, fontweight="bold", color=INK)
+    _fill(ax, i, *hkd_band(i), GRAY)
+    _fill(ax, i, *hnd_band(i, c["feeder_delay"]), BLUE)
+    _fill(ax, i, *pxr_band(i, CURVES["main"], c["main_delay"], "MPS"), ORANGE)
     ax.text(450, 14, "HKD branch", fontsize=10, fontweight="bold", color=INK, ha="right")
-    ax.annotate("Override 14 kA ±15 %:\ncertain above 16.1 kA,\nso the 300 ms delay is bypassed",
-                (16500, 0.16), (19500, 1.1), fontsize=9.5, color=INK, va="bottom",
+    ax.text(1650, 330, "HND feeder", fontsize=10, fontweight="bold", color=INK)
+    ax.text(7600, 60, "Magnum PXR main", fontsize=10, fontweight="bold", color=INK)
+    ax.annotate("HND override 14 kA ±15 %:\nacts for every study fault,\nwhatever its delay setting",
+                (22000, 0.032), (16000, 0.6), fontsize=9.5, color=INK, va="bottom",
                 arrowprops={"arrowstyle": "-", "color": GRAY, "lw": 1})
-    ax.text(5200, 0.0042, "Above 11.9 kA the bands overlap", fontsize=9.5, color=INK, ha="center")
-    ax.legend(handles=[Patch(color=BLUE, alpha=0.5, label="HND feeder"),
-                       Patch(color=ORANGE, alpha=0.5, label="HKD branch")],
-              loc="upper right", frameon=False, fontsize=9)
+    ax.legend(handles=[Patch(color=k, alpha=0.5, label=n) for k, n in (
+        (ORANGE, "Main"), (BLUE, "Feeder"), (GRAY, "Branch"))],
+        loc="upper right", frameon=False, fontsize=9)
     save(fig, "fig6b_eaton_tcc.png")
 
 
+def eaton_retiming():
+    fig, axes = titled((13, 7), "Figure 6c. A 0.11 s main delay just clears the PDG6, and 0.16 s leaves real room",
+                       "Main and PDG6 feeder trip bands. Shaded column: PDU A fault, 100 to 350 MVA "
+                       "source",
+                       "Bands: TD012068EN and TD013172EN. Assumed settings: feeder Ir 1,200 A, 4 s, "
+                       "short-time 6,000 A at 0.05 s; main Ir 3,200 A, 8 s, short-time 12,800 A.\n"
+                       "Main instantaneous off. A gap between bands is a calculated margin, not a "
+                       "manufacturer selectivity result.", ncols=3, sharey=True, top=0.80,
+                       bottom=0.18)
+    fig.subplots_adjust(wspace=0.07)
+    df = pl.read_csv(RESULTS / "configurations.csv").filter(pl.col("source_mva") == 350)
+    i = np.geomspace(900, 65e3, 6000)
+    for ax, name in zip(axes, ("E3", "E4", "E4b"), strict=True):
+        c, r = CONFIGS[name], df.row(by_predicate=pl.col("config") == name, named=True)
+        _tcc_axes(ax, _fault_range("F2"))
+        _fill(ax, i, *pxr_band(i, CURVES["feeder"], c["feeder_delay"], "PDG6"), BLUE)
+        _fill(ax, i, *pxr_band(i, CURVES["main"], c["main_delay"], "MPS"), ORANGE)
+        ax.set_title(f"{name}: main delay {c['main_delay']} s\n{r['margin_ms']:.0f} ms at the fault, "
+                     f"{r['smallest_margin_ms']:.0f} ms at worst", fontsize=11, fontweight="bold",
+                     loc="left", color=INK)
+        ax.text(1330, 0.9, "PDG6 feeder", fontsize=10, fontweight="bold", color=INK)
+        ax.text(16000, 3.2, "Main", fontsize=10, fontweight="bold", color=INK)
+        ax.annotate("Smallest margin,\n12 to 20 kA", (15500, 0.062), (17500, 0.4), fontsize=9.5,
+                    color=INK, va="bottom", arrowprops={"arrowstyle": "-", "color": GRAY, "lw": 1})
+    axes[0].set_ylabel("Time, s")
+    axes[0].legend(handles=[Patch(color=BLUE, alpha=0.5, label="Feeder A"),
+                            Patch(color=ORANGE, alpha=0.5, label="Main")],
+                   loc="upper right", frameon=False, fontsize=9)
+    save(fig, "fig6c_eaton_retiming.png")
+
+
 def timeline():
-    df = pl.read_csv(RESULTS / "configurations.csv").filter(
-        (pl.col("source_mva") == 350) & (pl.col("maker") == "Schneider"))
-    fig, ax = titled((10, 5.6), "Figure 6a. Only S1 and S3 clear the fault before the main can trip",
-                     "PDU A fault, 350 MVA source, Schneider configurations. Time from fault "
-                     "inception",
+    df = pl.read_csv(RESULTS / "configurations.csv").filter(pl.col("source_mva") == 350)
+    fig, ax = titled((10, 11), "Figure 6a. In every case but S2, the feeder clears before the main can trip",
+                     "Bolted PDU A fault, 350 MVA source. Time from fault inception",
                      "Worst-case published times. The main's orange window applies only if the fault "
                      "persists, for example if feeder A sticks; block B is then lost.\n"
-                     "Eaton is not shown because the Magnum PXR main's trip band is not available.",
-                     top=0.78, bottom=0.21, left=0.21)
+                     "At lower currents, E2 and E3 have no positive margin (Figure 7).",
+                     top=0.88, bottom=0.12, left=0.21)
     ticks, labels = [], []
     for k, r in enumerate(df.iter_rows(named=True)):
         y = -k * 1.5
@@ -226,7 +257,7 @@ def timeline():
         labels.append(f"{r['config']} · {r['feeder']} feeder\nmain delay "
                       f"{CONFIGS[r['config']]['main_delay']} s")
     ax.set_yticks(ticks, labels)
-    ax.set(xlim=(0, 235), ylim=(-4.0, 0.45), xlabel="Milliseconds")
+    ax.set(xlim=(0, 235), ylim=(-11.5, 0.45), xlabel="Milliseconds")
     ax.xaxis.grid(True, color=GRID, lw=0.8)
     clean(ax)
     ax.tick_params(axis="y", length=0, labelsize=10, labelcolor=INK)
@@ -237,65 +268,52 @@ def timeline():
 
 
 def margin_heatmap():
-    df = pl.read_csv(RESULTS / "schneider_margins.csv", schema_overrides={
-        "feeder_delay_s": pl.String, "main_delay_s": pl.String})
-    delays = list(CONFIG["short_time"])
-    rows = [("PJ", "0", "PJ, any delay\n(override acts)")]
-    rows += [("RJ", d, f"RJ, delay {d} s") for d in delays]
-    z = np.array([[df.filter((pl.col("feeder") == f) & (pl.col("feeder_delay_s") == fd)
-                             & (pl.col("main_delay_s") == md))["margin_ms"].item()
-                   for md in delays] for f, fd, _ in rows])
-    fig, (ax, low) = titled((10, 8.4), "Figure 7. S3 is the fastest RJ setting with a positive margin",
-                     "Main's minimum trip time less feeder A's maximum clearing time, ms. PDU A "
-                     "fault, 350 MVA source",
-                     "Calculated from published MicroLogic 6.0 A times, assumed for the main's 6.0 X. "
-                     "Positive (blue) meets the study criterion.\n"
-                     "Eaton times are read from published curves. No Eaton margin is calculated.",
-                     top=0.85, bottom=0.09, left=0.18, nrows=2, height_ratios=(6, 3))
+    df = pl.read_csv(RESULTS / "timing_margins.csv", schema_overrides={
+        "feeder_delay": pl.String, "main_delay": pl.String})
+    fig, axes = titled((11, 9.6), "Figure 7. The Eaton main can stay faster than S3, at 0.11 s (E4) or 0.16 s (E4b)",
+                       "Smallest margin at any current from the main's short-time pickup to 37.3 kA, "
+                       "ms",
+                       "Main's minimum trip time less feeder A's maximum clearing time, from published "
+                       "bands. Positive (blue) meets the study criterion. Schneider: MicroLogic 6.0 A\n"
+                       "times, assumed for the 6.0 X. Eaton: PXR 25 main. Its tolerance tightens from −40 % to −30 % at 0.16 s.",
+                       top=0.87, bottom=0.12, left=0.18, nrows=2, height_ratios=(6, 4))
     fig.subplots_adjust(hspace=0.42)
-    ax.set_title("Schneider: calculated margin", fontsize=11, fontweight="bold", loc="left",
-                 color=INK)
-    cmap = LinearSegmentedColormap.from_list("margin", [CRITICAL, "#f0efec", BLUE])
-    limit = np.abs(z).max()
-    ax.imshow(z, cmap=cmap, norm=TwoSlopeNorm(0, -limit, limit), aspect="auto")
-    named = {(0, 1): "S1", (1, 1): "S2", (1, 2): "S3"}
-    for (r, c), v in np.ndenumerate(z):
-        dark = abs(v) > 0.6 * limit
-        label = f"{v:+.0f}".replace("-", "−") if v else "0"
-        tag = named.get((r, c))
-        ax.text(c, r, f"{tag}: {label}" if tag else label, ha="center", va="center", fontsize=11,
-                color=SURFACE if dark else INK, fontweight="bold" if tag else "normal")
-    ax.set_xticks(range(len(delays)), [f"{d} s\nclears F1 by {CONFIG['short_time'][d][1]:.0f} ms"
-                                       for d in delays])
-    ax.set_yticks(range(len(rows)), [r[2] for r in rows])
-    ax.set_xlabel("Main short-time delay setting")
-    ax.set_xticks(np.arange(-0.5, len(delays)), minor=True)
-    ax.set_yticks(np.arange(-0.5, len(rows)), minor=True)
-    ax.grid(which="minor", color=SURFACE, lw=2)
-    ax.tick_params(which="both", length=0, labelsize=9.5, colors=INK)
-    ax.spines[:].set_visible(False)
-    _eaton_timing(low)
+    delays = list(CONFIG["short_time"])
+    limit = df["smallest_margin_ms"].abs().max()
+    _margin_grid(axes[0], df, "Schneider MTZ2 main", "MTZ2", delays, limit,
+                 [("PJ", "0", "PJ, any delay\n(override acts)")]
+                 + [("RJ", d, f"RJ, delay {d} s") for d in delays],
+                 {(0, 1): "S1", (1, 1): "S2", (1, 2): "S3"})
+    _margin_grid(axes[1], df, "Eaton Magnum PXR main", "MPS",
+                 list(CONFIG["eaton_curves"]["MPS"]["short"]), limit,
+                 [("HND", "I", "HND, fastest delay"), ("PDG5", "0.05", "PDG5, delay 0.05 s"),
+                  ("PDG6", "0.05", "PDG6, delay 0.05 s"), ("PDG6", "0.1", "PDG6, delay 0.1 s")],
+                 {(0, 1): "E1", (1, 1): "E2", (2, 1): "E3", (2, 2): "E4", (2, 4): "E4b"})
+    axes[1].set_xlabel("Main short-time delay setting")
     save(fig, "fig7_margin_heatmap.png")
 
 
-def _eaton_timing(ax):
-    """What is known on the Eaton side: the feeder's clearing time, but not the main's trip time."""
-    df = pl.read_csv(RESULTS / "configurations.csv").filter(pl.col("source_mva") == 350)
-    ax.set_title("Eaton: main's minimum trip time unavailable, so no margin", fontsize=11,
-                 fontweight="bold", loc="left", color=INK)
-    rows = (("E1", "HND (E1)"), ("E2", "PDG5 (E2)"), ("E3", "PDG6 (E3, E4)"))
-    for k, (name, _) in enumerate(rows):
-        clear = df.row(by_predicate=pl.col("config") == name, named=True)["feeder_clear_ms"]
-        ax.add_patch(Rectangle((0, k - 0.46), 1, 0.92, fc="#f3f2ee", ec=LIGHT, lw=0.8, hatch="//"
-                               if clear is None else None))
-        text = ("No readable feeder curve either" if clear is None else
-                f"Feeder clears by {ceil(clear)} ms. Margin is positive if the main's minimum "
-                f"trip exceeds {ceil(clear)} ms")
-        ax.text(0.5, k, text, ha="center", va="center", fontsize=10.5, color=INK,
-                bbox={"fc": "#f3f2ee", "ec": "none", "pad": 3})
-    ax.set(xlim=(0, 1), ylim=(2.5, -0.5), xticks=[])
-    ax.set_yticks(range(3), [r[1] for r in rows])
-    ax.tick_params(length=0, labelsize=9.5, colors=INK)
+def _margin_grid(ax, df, title, main, delays, limit, rows, named):
+    cell = {(r["feeder"], r["feeder_delay"], r["main_delay"]): r
+            for r in df.filter(pl.col("main") == main).iter_rows(named=True)}
+    z = np.array([[cell[f, fd, md]["smallest_margin_ms"] for md in delays] for f, fd, _ in rows])
+    cmap = LinearSegmentedColormap.from_list("margin", [CRITICAL, "#f0efec", BLUE])
+    ax.imshow(z, cmap=cmap, norm=TwoSlopeNorm(0, -limit, limit), aspect="auto")
+    for (r, c), v in np.ndenumerate(z):
+        label = f"{v:+.0f}".replace("-", "−") if v else "0"
+        tag = named.get((r, c))
+        ax.text(c, r, f"{tag}: {label}" if tag else label, ha="center", va="center", fontsize=11,
+                color=SURFACE if abs(v) > 0.6 * limit else INK,
+                fontweight="bold" if tag else "normal")
+    ax.set_title(title, fontsize=11, fontweight="bold", loc="left", color=INK)
+    ax.set_xticks(range(len(delays)), [
+        f"{d} s\nclears F1{chr(10) if len(delays) > 5 else ' '}by {cell[rows[0][0], rows[0][1], d]['main_clear_ms']:.0f} ms"
+        for d in delays])
+    ax.set_yticks(range(len(rows)), [r[2] for r in rows])
+    ax.set_xticks(np.arange(-0.5, len(delays)), minor=True)
+    ax.set_yticks(np.arange(-0.5, len(rows)), minor=True)
+    ax.grid(which="minor", color=SURFACE, lw=2)
+    ax.tick_params(which="both", length=0, labelsize=9 if len(delays) > 5 else 9.5, colors=INK)
     ax.spines[:].set_visible(False)
 
 
@@ -305,17 +323,21 @@ def strategies():
              "not 25 ms, so no margin to the main")),
             ("S2", "S3", "Then retime the main", ("Restores 60 ms of margin. Switchboard fault\n"
              "clears by 200 ms, not 140 ms")),
-            ("E1", "E2", "Replace both with\ncurrent models", ("Still not covered. The PDG5 has the same\n"
-             "kind of low override as the HND")),
-            ("E2", "E3", "Use a larger\nfeeder frame", ("Fixes the branch pair. Effect on timing\n"
-             "unknown: E4 waits for PDG6 and main curves")))
-    fig, ax = titled((12, 5.8), "Figure 8. Both makers fix the branch pair at the feeder, but only "
-                     "Schneider's fix can be timed",
+            ("E1", "E2", "Replace both with\ncurrent models", ("Still not covered. The limit rises from 18\n"
+             "to 30 kA, below every close-in fault")),
+            ("E2", "E3", "Use a larger\nfeeder frame", ("Fixes the branch pair. Margin to the main is\n"
+             "zero for faults between 12 and 20 kA")),
+            ("E3", "E4", "Then retime the main", ("Smallest margin becomes 6 ms. Switchboard\n"
+             "fault clears by 110 ms, not 100 ms")),
+            ("E4", "E4b", "Or retime it further", ("Smallest margin becomes 52 ms. Switchboard\n"
+             "fault clears by 160 ms, not 110 ms")))
+    fig, ax = titled((12, 7.6), "Figure 8. Both makers need the same two steps: a new feeder, "
+                     "then a retimed main",
                      f"Published selectivity limit minus the {close:.1f} kA close-in fault at 350 MVA, "
                      "before and after each step",
-                     "Kiloampere values: published limits less calculated fault current. Schneider times: "
+                     "Kiloampere values: published limits less calculated fault current. Times: "
                      "calculated from published bands. No main-to-feeder pair is confirmed by the "
-                     "manufacturer\nfor S1–S3 or E2–E4.", top=0.76, bottom=0.21, left=0.19, right=0.62)
+                     "manufacturer\nfor S1–S3 or E2–E4b.", top=0.79, bottom=0.18, left=0.19, right=0.62)
     for k, (a, b, step, effect) in enumerate(rows):
         y, color = -k, BLUE if a[0] == "S" else ORANGE
         x0, x1 = (CONFIGS[n]["branch_limit_ka"] - close for n in (a, b))
@@ -335,8 +357,8 @@ def strategies():
     ax.text(0, 0.62, "Limit equals fault", fontsize=9, color=INK, ha="center", va="bottom")
     ax.text(1.03, 0.62, "Effect", transform=ax.get_yaxis_transform(), fontsize=9.5,
             fontweight="bold", color=INK, va="bottom")
-    ax.set_yticks([-k for k in range(4)], [f"{a} to {b}\n{step}" for a, b, step, _ in rows])
-    ax.set(xlim=(-24, 34), ylim=(-3.5, 0.55), xlabel="Selectivity margin, kA")
+    ax.set_yticks([-k for k in range(len(rows))], [f"{a} to {b}\n{step}" for a, b, step, _ in rows])
+    ax.set(xlim=(-24, 34), ylim=(-5.5, 0.55), xlabel="Selectivity margin, kA")
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
     ax.xaxis.grid(True, color=GRID, lw=0.8)
     clean(ax)
@@ -348,7 +370,7 @@ def strategies():
 
 def draw_all():
     for f in (source_strength, feeder_tcc, main_retiming, selectivity_limits, timeline,
-              eaton_tcc, margin_heatmap, strategies):
+              eaton_tcc, eaton_retiming, margin_heatmap, strategies):
         f()
 
 

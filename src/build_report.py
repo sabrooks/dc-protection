@@ -38,15 +38,15 @@ def summary() -> str:
     rows = []
     for r in read("configurations").filter(pl.col("source_mva") == STRONG).iter_rows(named=True):
         covered = "Covered" if r["branch_covered"] else "**Not covered**"
-        margin = "Not available" if r["margin_ms"] is None else f"{r['margin_ms']:.0f} ms"
-        clear = ("No curve" if r["feeder_clear_ms"] is None else
-                 f"{ceil(r['feeder_clear_ms'])} ms")
+        ms = [f"{ceil(r['feeder_clear_ms'])} ms", f"{r['margin_ms']:.0f} ms",
+              f"{r['smallest_margin_ms']:.0f} ms".replace("-", "−"), f"{r['main_clear_ms']:.0f} ms"]
         rows.append([
             f"**{r['config']}** {r['maker']}", f"{r['feeder']} → {r['branch']}", r["purpose"],
             f"{covered}, {r['branch_limit_ka']:g} kA",
-            main[r["main_pair"]], clear, margin, r["block_b"][0].upper() + r["block_b"][1:]])
+            main[r["main_pair"]], *ms])
     return table(["Case", "Feeder → branch", "Change", "Branch selectivity [P]",
-                  "Main to feeder", "Feeder clears by [P]", "Timing margin [C]", "Healthy block B, PDU A fault"], rows)
+                  "Main to feeder", "Feeder clears PDU fault by [P]", "Margin at PDU fault [C]",
+                  "Smallest margin [C]", "Main clears bus fault by [P]"], rows)
 
 
 def faults() -> str:

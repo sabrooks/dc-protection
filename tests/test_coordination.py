@@ -4,17 +4,25 @@ from math import inf
 
 import pytest
 
-from coordination import EATON, eaton_clear_ms, feeder_clear_ms, i2t_factor, margin_ms
+from coordination import (
+    EATON,
+    feeder_clear_ms,
+    i2t_factor,
+    main_pickup_ka,
+    margin_ms,
+    smallest_margin_ms,
+)
 from hand_check import CABLE_OHM, fault_ka, source_mva_at
 from run_study import config_rows, duty_rows, margin_rows, sweep_rows
-from tcc import hkd_band, hnd_band
+from tcc import hkd_band, hnd_band, pxr_band
 
 ROWS = {(r["source_mva"], r["config"]): r for r in config_rows()}
 
 
 @pytest.mark.parametrize("config, weak, strong", [
     ("S1", True, False), ("S2", True, True), ("S3", True, True),
-    ("E1", False, False), ("E2", False, False), ("E3", True, True), ("E4", True, True)])
+    ("E1", False, False), ("E2", False, False), ("E3", True, True), ("E4", True, True),
+    ("E4b", True, True)])
 def test_branch_selectivity(config, weak, strong):
     assert (ROWS[100, config]["branch_covered"], ROWS[350, config]["branch_covered"]) == (
         weak, strong)
@@ -41,43 +49,68 @@ def test_sweep_steps_and_pj_crossing():
     assert max(r["source_mva"] for r in rows if r["S1_covered"]) == 260
 
 
-@pytest.mark.parametrize("config, clear, margin, main, block_b", [
-    ("S1", 25, 55, 140, "retained in timing model"),
-    ("S2", 80, 0, 140, "at risk"),
-    ("S3", 80, 60, 200, "retained in timing model")])
-@pytest.mark.parametrize("mva", [100, 350])
-def test_schneider_main_to_feeder_timing(mva, config, clear, margin, main, block_b):
-    r = ROWS[mva, config]
-    assert (r["feeder_clear_ms"], r["margin_ms"], r["main_clear_ms"], r["block_b"]) == (
-        clear, margin, main, block_b)
+@pytest.mark.parametrize("config, clear, margin, smallest, main", [
+    ("S1", 25, 55, 55, 140), ("S2", 80, 0, 0, 140), ("S3", 80, 60, 60, 200),
+    ("E1", 25.7, 34.3, 8, 100), ("E2", 27.7, 32.3, -25, 100),
+    ("E3", 22.9, 37.1, 0, 100), ("E4", 22.9, 43.1, 6, 110),
+    ("E4b", 22.9, 89.1, 52, 160)])
+def test_main_to_feeder_timing(config, clear, margin, smallest, main):
+    r = ROWS[350, config]
+    assert (r["feeder_clear_ms"], r["margin_ms"], r["smallest_margin_ms"], r["main_clear_ms"]) == (
+        pytest.approx((clear, margin, smallest, main), abs=0.1))
+    assert (r["block_b"] == "at risk") == (config == "S2")
 
 
-@pytest.mark.parametrize("config, weak, strong, block_b", [
-    ("E1", 29.1, 25.7, "retained if Eaton's conditions are met"),
-    ("E2", 29.7, 27.7, "not established"),
-    ("E3", None, None, "not established"), ("E4", None, None, "not established")])
-def test_eaton_has_feeder_times_but_never_a_margin(config, weak, strong, block_b):
-    for mva, clear in ((100, weak), (350, strong)):
-        r = ROWS[mva, config]
-        assert r["feeder_clear_ms"] == (clear and pytest.approx(clear, abs=0.1))
-        assert r["margin_ms"] is r["main_clear_ms"] is None
-        assert r["block_b"] == block_b
+def test_only_s1_s3_e1_e4_and_e4b_have_a_margin_at_every_current():
+    for mva in (100, 350):
+        assert [c for (m, c), r in ROWS.items() if m == mva and r["smallest_margin_ms"] > 0] == [
+            "S1", "S3", "E1", "E4", "E4b"]
+
+
+def test_pdg6_falls_back_to_its_short_delay_below_the_override():
+    """17.5 kA +15 % is 20.1 kA. Below that, the 0.05 s delay can take 60 ms."""
+    assert feeder_clear_ms("PDG6", "0.05", 19.9) == 60
+    assert feeder_clear_ms("PDG6", "0.05", 20.2) < 50
+    assert main_pickup_ka("MPS") == pytest.approx(12.16)
+
+
+def test_e4_is_the_fastest_magnum_setting_with_a_positive_margin():
+    ok = [r for r in margin_rows() if r["feeder"] == "PDG6" and r["smallest_margin_ms"] > 0]
+    best = min(ok, key=lambda r: r["main_clear_ms"])
+    assert (best["feeder_delay"], best["main_delay"]) == ("0.05", "0.11")
+
+
+def test_e4b_gains_46_ms_of_which_16_is_the_tighter_tolerance():
+    """Margins at 0.11, 0.15 and 0.16 s. At -40 %, 0.16 s would trip from 96 ms, not 112."""
+    e4, last, e4b = (smallest_margin_ms("MPS", d, "PDG6", "0.05", 37.3)
+                     for d in ("0.11", "0.15", "0.16"))
+    assert (e4, last, e4b) == (6, 30, 52)
+    assert EATON["MPS"]["short"]["0.16"][0] - 0.6 * 160 == pytest.approx(16)
+
+
+def test_pxr_bands_match_the_printed_tolerances():
+    """TD013172EN: 0.1 to 0.15 s are +0/-40 %, 0.16 to 0.19 s +0/-30 %, 0.3 s +0/-20 %."""
+    for delay, tol in (("0.1", 0.4), ("0.11", 0.4), ("0.15", 0.4), ("0.16", 0.3), ("0.3", 0.2)):
+        low, high = EATON["MPS"]["short"][delay]
+        assert high == pytest.approx(1e3 * float(delay))
+        assert low == pytest.approx(high * (1 - tol))
 
 
 def test_eaton_curves_start_at_the_printed_override_tolerance():
-    """14.0 and 14.4 kA +15 %. This checks how the curves were read from the page."""
-    assert EATON["HND"]["clear"][0][0] == pytest.approx(14.0 * 1.15, rel=0.015)
-    assert EATON["PDG5"]["clear"][0][0] == pytest.approx(14.4 * 1.15, rel=0.015)
+    """14.0, 14.4 and 17.5 kA +15 %. This checks how the curves were read from the page."""
+    for feeder, ka in (("HND", 14.0), ("PDG5", 14.4), ("PDG6", 17.5)):
+        assert EATON[feeder]["clear"][0][0] == pytest.approx(ka * 1.15, rel=0.015)
     with pytest.raises(ValueError):
-        eaton_clear_ms("HND", 10)
+        feeder_clear_ms("HND", "I", 70)
 
 
-def test_e1_bands():
-    """Short delay holds at 10 kA; at study faults the HND override overlaps the HKD."""
-    assert [float(t) for t in hnd_band(10e3)] == pytest.approx([0.25, 0.30])
-    low, high = hnd_band(37.3e3)
+def test_eaton_bands():
+    """At the study fault the HND overlaps the HKD, and the main stays clear of both feeders."""
+    main = {"ir_a": 3200, "tr_s": 8, "isd_a": 12800}
+    low, high = hnd_band(37.3e3, "I")
     assert low == 0 and high == pytest.approx(0.0257, abs=1e-4)
     assert hkd_band(37.3e3)[1] == pytest.approx(0.0073, abs=1e-4)
+    assert [float(t) for t in pxr_band(37.3e3, main, "0.11", "MPS")] == pytest.approx([0.066, 0.11])
 
 
 def test_override_counts_only_when_certain():
@@ -86,10 +119,10 @@ def test_override_counts_only_when_certain():
 
 
 def test_s3_is_the_fastest_rj_setting_with_a_positive_margin():
-    ok = [r for r in margin_rows() if r["feeder"] == "RJ" and r["margin_ms"] > 0]
+    ok = [r for r in margin_rows() if r["feeder"] == "RJ" and r["smallest_margin_ms"] > 0]
     best = min(ok, key=lambda r: r["main_clear_ms"])
-    assert (best["feeder_delay_s"], best["main_delay_s"], best["margin_ms"]) == ("0", "0.2", 60)
-    assert margin_ms("RJ", "0.1", "0.2", 37.3) == 0
+    assert (best["feeder_delay"], best["main_delay"], best["smallest_margin_ms"]) == ("0", "0.2", 60)
+    assert margin_ms("MTZ2", "0.2", "RJ", "0.1", 37.3) == 0
 
 
 def test_i2t_ramp_adds_nothing_with_the_strong_source():

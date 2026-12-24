@@ -12,3 +12,6 @@ __pycache__/
 # Local tooling
 .claude/settings.local.json
 .DS_Store
+
+# Eaton documents: copyrighted, kept locally. Links to the originals are in docs/E4-sources.md
+docs/*.pdf

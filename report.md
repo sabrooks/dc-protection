@@ -12,9 +12,10 @@ lost on one 1.2 MW path, and what each manufacturer's fix costs.
   modern replacement to 30 kA. The smallest close-in fault studied is 30.7 kA.
 - **Both manufacturers fix the branch pair at the feeder.** The Schneider RJ and the larger-frame Eaton PDG6 are
   covered to 65 kA. Even an infinitely strong utility gives only 40.76 kA there.
-- **The Schneider fix creates a second problem.** The RJ clears a PDU fault more slowly, so the main must be
-  retimed, which lengthens main-bus faults from 140 to 200 ms. Whether the PDG6 does the same is unknown,
-  because its trip curve was not available.
+- **Both fixes need a second step.** With the new feeder, neither main keeps a positive timing margin at its
+  original 0.1 s setting. Retiming fixes that. Main-bus faults then clear by 200 ms with Schneider (S3).
+  With Eaton, the fastest workable setting clears them by 110 ms with a 6 ms margin (E4). The preferred setting
+  takes 160 ms and has a 52 ms margin (E4b).
 - **The switchboard also runs out.** Its 42 kA rating is exceeded at 177 MVA.
 
 No configuration is proven selective from end to end. Section 8 lists what is still open.
@@ -24,20 +25,21 @@ Tables are generated from [`results/`](results) by `src/build_report.py`.*
 
 ## 1. Comparison at 350 MVA
 
-| Case | Feeder → branch | Change | Branch selectivity [P] | Main to feeder | Feeder clears by [P] | Timing margin [C] | Healthy block B, PDU A fault |
-|---|---|---|---|---|---|---|---|
-| **S1** Schneider | PJ → JJ | Original design | **Not covered**, 36.3 kA | Unverified | 25 ms | 55 ms | Retained in timing model |
-| **S2** Schneider | RJ → JJ | Feeder replaced | Covered, 65 kA | Unverified | 80 ms | 0 ms | At risk |
-| **S3** Schneider | RJ → JJ | Feeder replaced, main retimed | Covered, 65 kA | Unverified | 80 ms | 60 ms | Retained in timing model |
-| **E1** Eaton | HND → HKD | Legacy baseline | **Not covered**, 18 kA | Total, with conditions [P] | 26 ms | Not available | Retained if Eaton's conditions are met |
-| **E2** Eaton | PDG5 → PDG2 | Modern replacement | **Not covered**, 30 kA | Unverified | 28 ms | Not available | Not established |
-| **E3** Eaton | PDG6 → PDG2 | Improved selectivity | Covered, 65 kA | Unverified | No curve | Not available | Not established |
-| **E4** Eaton | PDG6 → PDG2 | Timing optimization, pending curves | Covered, 65 kA | Unverified | No curve | Not available | Not established |
+| Case | Feeder → branch | Change | Branch selectivity [P] | Main to feeder | Feeder clears PDU fault by [P] | Margin at PDU fault [C] | Smallest margin [C] | Main clears bus fault by [P] |
+|---|---|---|---|---|---|---|---|---|
+| **S1** Schneider | PJ → JJ | Original design | **Not covered**, 36.3 kA | Unverified | 25 ms | 55 ms | 55 ms | 140 ms |
+| **S2** Schneider | RJ → JJ | Feeder replaced | Covered, 65 kA | Unverified | 80 ms | 0 ms | 0 ms | 140 ms |
+| **S3** Schneider | RJ → JJ | Feeder replaced, main retimed | Covered, 65 kA | Unverified | 80 ms | 60 ms | 60 ms | 200 ms |
+| **E1** Eaton | HND → HKD | Legacy baseline | **Not covered**, 18 kA | Total, with conditions [P] | 26 ms | 34 ms | 8 ms | 100 ms |
+| **E2** Eaton | PDG5 → PDG2 | Modern replacement | **Not covered**, 30 kA | Unverified | 28 ms | 32 ms | −25 ms | 100 ms |
+| **E3** Eaton | PDG6 → PDG2 | Improved selectivity | Covered, 65 kA | Unverified | 23 ms | 37 ms | 0 ms | 100 ms |
+| **E4** Eaton | PDG6 → PDG2 | Main retimed, fastest | Covered, 65 kA | Unverified | 23 ms | 43 ms | 6 ms | 110 ms |
+| **E4b** Eaton | PDG6 → PDG2 | Main retimed for margin | Covered, 65 kA | Unverified | 23 ms | 89 ms | 52 ms | 160 ms |
 
 "Not covered" means the fault current exceeds the published limit. It does not predict that both
-breakers will trip. "Feeder clears by" is the longest published time for a PDU A fault. If feeder A sticks, the
-main must clear the fault and block B is lost in every case. **E4 has the same hardware as E3 and no results
-of its own yet.** It is a placeholder for retiming once the PDG6 and Magnum PXR curves are checked.
+breakers will trip. The PDU fault is a bolted fault at PDU A. "Smallest margin" is the least at any current
+from the main's short-time pickup up to that fault, and is the value the acceptance criterion uses. If feeder A
+sticks, the main must clear the fault and healthy block B is lost in every case.
 
 ## 2. The system
 
@@ -89,7 +91,7 @@ PDU fault clears on short-time delay: **by 80 ms instead of 25 ms**.
 With the main's delay unchanged (S2), its earliest trip and the RJ's latest clearing are both 80 ms.
 That is not a predicted failure, but it leaves no margin.
 
-**Acceptance criterion.** The margin must be greater than zero, where
+**Acceptance criterion.** The margin must be greater than zero at every current, where
 
 > margin = main's minimum trip time − feeder's maximum clearing time
 
@@ -98,8 +100,6 @@ The published times already include trip-unit tolerance and breaker opening [P],
 ### Options for restoring the margin
 
 ![Figure 7](figures/fig7_margin_heatmap.png)
-
-The Eaton rows show feeder clearing times only. Section 5 explains why.
 
 | Option | Result |
 |---|---|
@@ -123,29 +123,55 @@ including the branch end at 100 MVA.
 ![Figure 6b](figures/fig6b_eaton_tcc.png)
 
 The curves show why changing the HND's delay does not help. Its fixed override is 14 kA ±15 % [P], so it is
-certain to act above 16.1 kA. Its delay setting, even at the 300 ms maximum, no longer matters. In that region the
-HND and HKD bands overlap. The curves use prospective current. The HKD can limit the current
-that actually flows, so they do not predict which breakers trip. Eaton's 18 kA limit governs.
+certain to act above 16.1 kA, and its delay setting no longer matters. There the HND and HKD bands overlap.
 
-**E2, modern replacement.** The PDG5 and PDG2 pair is selective to 30 kA [P], reached at 91 MVA. The
-PDG5 has a similar override, 14.4 kA ±15 % [P]. This is the same kind of limit as the Schneider PJ.
+**Overlapping bands do not settle the question.** The curves use prospective current, and a branch breaker can
+limit the current that actually flows. Eaton's tests include that effect, so the published limits govern. The
+PDG6 shows the difference: its override is certain above 20.1 kA, yet Eaton lists it as selective with the PDG2
+to 65 kA.
+
+**E2, modern replacement.** The PDG5 and PDG2 pair is selective to 30 kA [P], reached at 91 MVA.
 
 **E3, improved selectivity.** Moving to the larger PDG6 frame raises the published limit to 65 kA [P]. The
-design uses a 1,600 A breaker set to 1,200 A [A]. That setting and the conductor protection need checking.
-
-**E4, timing optimization, is pending.** No timing is estimated for it.
+design uses a 1,600 A breaker set to 1,200 A, which is within its published 700 to 1,600 A range [P].
 
 ### Main to feeder
 
-| Pair | Manufacturer result | Timing |
-|---|---|---|
-| Magnum PXR → HND | Total [P], if the main's instantaneous trip is off and settings are suitable | HND clears by 26 ms at 350 MVA [P] |
-| Magnum PXR → PDG5 | Unverified | PDG5 clears by 28 ms at 350 MVA [P] |
-| Magnum PXR → PDG6 | Unverified | No curve available |
+At a bolted PDU fault the PDG6's override clears it by 23 ms, well before the main can trip at 60 ms. **The weak
+spot is at lower current.** Between about 12 and 20 kA, the main can pick up but the PDG6's override is not
+certain to act. The PDG6 may then take its full 60 ms short delay, which leaves no margin. Arcing or
+higher-impedance faults can fall in this range.
 
-A margin also needs the main's minimum trip time, and no readable copy of the Magnum PXR curve was found.
-So **no Eaton margin is calculated**. The requirement is known, though: at 350 MVA, the main must not trip
-before 26 ms with the HND, or 28 ms with the PDG5.
+![Figure 6c](figures/fig6c_eaton_retiming.png)
+
+**The retimed main** is a 3,200 A Magnum MPS-832 with a PXR 25 LSIG trip unit, flat short delay (I²t off) and
+adjustable instantaneous off. The PXR 25 sets its delay in 10 ms steps [P]. The PXR 20 has no setting between 0.1
+and 0.2 s [P].
+
+| Main delay | Tolerance [P] | Main can trip from [P] | Smallest margin [C] | Bus fault clears by [P] |
+|---|---:|---:|---:|---:|
+| 0.10 s (E3) | +0/−40 % | 60 ms | 0 ms | 100 ms |
+| **0.11 s (E4)** | +0/−40 % | 66 ms | **6 ms** | **110 ms** |
+| 0.15 s | +0/−40 % | 90 ms | 30 ms | 150 ms |
+| **0.16 s (E4b)** | **+0/−30 %** | 112 ms | **52 ms** | **160 ms** |
+| 0.20 s | +0/−20 % | 150 ms, as drawn | 90 ms | 200 ms |
+
+At 0.20 s, the printed tolerance gives 160 ms. The study uses the drawn 150 ms because it is less favourable.
+
+**E4 is the minimum feasible setting.** At 0.11 s it is the fastest main with a positive margin at every current, the
+same rule that gives S3.
+
+**E4b is the preferred design candidate.** Moving to 0.16 s adds 46 ms of margin for 50 ms more clearing time. The longer
+delay alone would add 30 ms. The other 16 ms comes from the tighter tolerance, which changes at exactly 0.16 s. That
+last 10 ms step, from 0.15 s, therefore gains 22 ms of margin.
+
+E4b suits a design that values margin over clearing speed. Its margin is close to S3's 60 ms, and bus faults clear
+40 ms sooner. It remains subject to full coordination, equipment withstand and arc-flash checks. Compared with E4,
+bus faults can last about 45 % longer, and incident energy rises roughly in proportion.
+
+The main's maintenance mode must also be off in normal operation. The MPS-832 has no
+fixed instantaneous trip [P]. Eaton lists the Magnum and HND as totally coordinated [P], with suitable settings.
+**Its bulletin has no result for the Magnum with the PDG5 or PDG6**, so those margins are calculated only.
 
 **Why not a current-limiting branch breaker?** An earlier version of this study used Eaton's LCL, which is
 published as selective with the HND to 65 kA. It is kept only as a historical comparison. Eaton's November
@@ -163,7 +189,7 @@ UL assemblies.
 | Schneider PowerPacT PJL36120U44A, MicroLogic 6.0 A | 46.52 kA | 65 kA | 18.48 kA | Pass |
 | Schneider PowerPacT RJF36120U44A, MicroLogic 6.0 A | 46.52 kA | 65 kA | 18.48 kA | Pass |
 | Schneider PowerPacT JJL36225 | 37.30 kA | 65 kA | 27.70 kA | Pass |
-| Eaton Magnum PXR MPS-8XX, 3,200 A | 46.52 kA | 85 kA | 38.48 kA | Pass |
+| Eaton Magnum PXR MPS-832, PXR 25 LSIG | 46.52 kA | 85 kA | 38.48 kA | Pass |
 | Eaton HND312T32W, Digitrip RMS 310 | 46.52 kA | 65 kA | 18.48 kA | Pass |
 | Eaton HKD3225 | 37.30 kA | 65 kA | 27.70 kA | Pass |
 | Eaton PDG53M1200E2NN, PXR 20 | 46.52 kA | 65 kA | 18.48 kA | Pass |
@@ -172,34 +198,39 @@ UL assemblies.
 
 **Every breaker passes, and only the existing 42 kA switchboard fails.** Passing this check says nothing about
 selectivity: the PJ, HND and PDG5 all pass it. The switchboard needs a higher rating, because changing breakers or
-settings does not fix it. This is a symmetrical-current screen and does not include X/R adjustments.
+settings does not fix it. The Magnum main also has an 85 kA short-time withstand rating [P]. This is a symmetrical-current screen and does not include X/R adjustments.
 
 ## 7. Comparing the strategies
 
 ![Figure 8](figures/fig8_strategies.png)
 
-**The two problems have the same shape.** A feeder with a low fixed override trips quickly, but cannot wait for the
-branch breaker. With both manufacturers, moving to a different feeder frame raises the published limit to 65 kA.
+**The path is the same for both.** Replacing the feeder fixes the branch pair, then the main must be retimed. A
+like-for-like modern replacement (E2) fixes neither.
 
-**The evidence is not equal.** For Schneider, the cost of the fix can be calculated: retiming the main and 60 ms
-more fault duration at the switchboard. For Eaton, the PDG6 fixes the branch pair on paper, but its effect on
-the main is unknown. That is missing data, not an advantage or a fault.
+**The cost differs.** The RJ waits out its short delay for every fault, so its main must wait 0.2 s. The PDG6
+clears high faults on its override, so its main can stay faster. E4 is the fastest of the three but has only 6 ms of
+margin. E4b and S3 have similar margins, 52 and 60 ms, and E4b clears bus faults by 160 ms rather than 200 ms.
+
+This compares two sets of published data and assumed settings, not the two manufacturers in general.
 
 ## 8. Conclusions and open items
 
-**Use S3 and E3 as the design candidates.** S3 has a positive calculated margin but no manufacturer result
-for its main. E3 has neither. E2 should not be built as drawn for this fault level.
+**S3 and E4b are the design candidates.** Both are covered at the branch and have a positive calculated margin at
+every current. E4 also meets the criterion and marks the fastest feasible setting, but with little room. None of the
+three has a manufacturer result between the main and the feeder. E2 should not be built as
+drawn for this fault level.
 
 | Open item | Affects |
 |---|---|
 | MTZ2 with PJ or RJ: no manufacturer selectivity result found | S1, S2, S3 |
 | Main's MicroLogic 6.0 X times assumed equal to the published 6.0 A times | S1, S2, S3 |
 | Minimum RJ delay for use with the JJ is not published. At 0.1 s, the main would need 0.3 s | S2, S3 |
-| Magnum PXR trip band (TD013172EN) | E1, E2, E3, E4 |
-| PDG6 trip curve and override, and its 1,200 A setting | E3, E4 |
-| Magnum PXR with PDG5 or PDG6: no manufacturer selectivity result | E2, E3, E4 |
-| January 2024 Eaton tables not read directly here; values supplied by the project owner | E1, E2, E3, E4 |
-| PDG2 catalog number and its 65 kA rating with PXR 10 | E2, E3, E4 |
+| Magnum PXR with PDG5 or PDG6: no manufacturer selectivity result | E2, E3, E4, E4b |
+| Switchboard withstand time is not specified. A 3-cycle (50 ms) rating would be shorter than every main clearing time here | All |
+| Arc-flash energy at the switchboard | S3, E4, E4b |
+| Ground-fault settings of the LSIG main | E1, E2, E3, E4, E4b |
+| Branch settings for low-level faults, which the selectivity tables do not cover | All |
+| Conductor protection with a 1,600 A feeder frame set to 1,200 A | E3, E4, E4b |
 
 ## 9. Method and evidence
 
@@ -210,8 +241,10 @@ for its main. E3 has neither. E2 should not be built as drawn for this fault lev
 | Eaton legacy branch limit [P] | IA01200002E, January 2024, Table 2, page 24. The August 2016 revision gives the same 18 kA |
 | Eaton Power Defense branch limits [P] | IA01200002E, January 2024, Table 1, page 11 |
 | Eaton main and HND [P] | IA01200002E, January 2024, Table 9, page 55 |
-| Eaton feeder and branch curves [P] | TD012029EN, TD012067EN and TD012034EN, read from the vector drawings |
-| Fault currents, thresholds and margins [C] | OpenDSS model and Python, checked by 55 automated tests |
+| Eaton feeder and branch curves [P] | TD012029EN, TD012067EN, TD012068EN and TD012034EN, read from the vector drawings |
+| Magnum main bands [P] | TD013172EN, March 2025, pages 7 and 16 |
+| Fault currents, thresholds and margins [C] | OpenDSS model and Python, checked by 59 automated tests |
+| Main breaker, trip unit and delay choices [A] | Project owner's specification: MPS-832, PXR 25 LSIG |
 | Network, loads and curve settings [A] | `cases.toml` and `model/lv_path.dss` |
 
 Links, ratings and caveats are in [devices and sources](docs/devices.md).

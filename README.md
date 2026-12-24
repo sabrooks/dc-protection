@@ -8,8 +8,9 @@ can invalidate a protection design even when every breaker keeps enough interrup
   design and its like-for-like modern replacement are not covered at any strength studied.
 - **Both manufacturers fix it at the feeder.** The Schneider RJ and the larger-frame Eaton PDG6 are published as
   selective to 65 kA with their branch breakers.
-- **The Schneider fix has a side effect.** The main must be retimed, so switchboard faults last up to 200 ms
-  instead of 140 ms. The Eaton equivalent is not calculated, because two trip curves are missing.
+- **Both fixes need the main retimed.** Switchboard faults then clear by 200 ms with Schneider. With
+  Eaton, the fastest workable setting clears by 110 ms with a 6 ms margin (E4). The preferred setting clears by
+  160 ms with a 52 ms margin (E4b).
 
 **[Read the report](report.md)**
 
@@ -37,11 +38,11 @@ uv run pytest
 |---|---|
 | `outline/` | Original project brief |
 | `docs/devices.md` | Breakers, data sources, open issues and follow-up options |
-| `cases.toml` | Sources, faults, ratings, trip times Eaton curve points and the seven configurations |
+| `cases.toml` | Sources, faults, ratings, trip times, Eaton curve points and the eight configurations |
 | `model/lv_path.dss` | Source, transformer, cables and loads |
 | `src/hand_check.py` | Independent fault currents and source-strength thresholds |
 | `src/network.py` | Fault and load-flow solves, with the current through each device |
-| `src/coordination.py` | Feeder clearing times and Schneider margins |
+| `src/coordination.py` | Clearing times and margins |
 | `src/events.py` | Event logic from the brief, tested with its illustrative times |
 | `src/run_study.py` | Runs every case and writes the CSVs |
 | `src/tcc.py`, `src/fig_oneline.py`, `src/fig_results.py` | Trip-curve bands and figures |

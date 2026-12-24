@@ -1,8 +1,7 @@
 # Selected devices and data sources
 
-Values used in `cases.toml`, checked 2026-12-24. Schneider's own site refused automated downloads, so
-the tables were read from distributor-hosted copies. Confirm them against current Schneider documents
-before relying on them.
+Values used in `cases.toml`, checked 2026-12-24. Schneider values were read from distributor-hosted copies.
+Confirm them against current Schneider documents before relying on them.
 
 | Device | Selection | Interrupting rating | Other data used |
 |---|---|---|---|
@@ -11,15 +10,17 @@ before relying on them.
 | Schneider feeder, S1 | PowerPacT PJ, PJL36120U44A | 65 kA at 480 V [3] | Override 10 kA ±10% [4] |
 | Schneider feeder, S2–S3 | PowerPacT RJ, RJF36120U44A | 65 kA at 480 V [4] | Override 48 kA ±15% [4] |
 | Schneider branch | PowerPacT JJL36225 | 65 kA at 480 V [5] | Magnetic trip 2,250 A, hold 1,125 A [5] |
-| Eaton main | Magnum PXR MPS-8XX, 3,200 A | 85 kA class [9] | None |
+| Eaton main | Magnum PXR MPS-832, 3,200 A, PXR 25 LSIG | 85 kA [16] | 85 kA short-time withstand, no fixed instantaneous trip [16], trip curve [17] |
 | Eaton feeder, E1 | HND312T32W, 1,200 A, Digitrip RMS 310 | 65 kA at 480 V [10] | Override 14 kA ±15%, trip curve [11] |
 | Eaton branch, E1 | HKD3225 | 65 kA at 480 V [9] | Trip curve [12] |
 | Eaton feeder, E2 | PDG53M1200E2NN, 1,200 A, PXR 20 | 65 kA at 480 V [13] | Override 14.4 kA ±15%, trip curve [13] |
-| Eaton feeder, E3–E4 | PDG63M1600D4MN, 1,600 A, PXR 20D, set to 1,200 A | 65 kA at 480 V, from a search excerpt | None |
-| Eaton branch, E2–E4 | PDG23M0225B2NN, 225 A, PXR 10 | 65 kA at 480 V, from the project owner | Override 2.1 kA ±15% [14], not used |
+| Eaton feeder, E3–E4b | PDG63M1600D4MN, 1,600 A, PXR 20D, set to 1,200 A | 65 kA at 480 V [18] | Override 17.5 kA ±15%, trip curve [19] |
+| Eaton branch, E2–E4b | PDG23M0225B2NN, 225 A, PXR 10 | 65 kA at 480 V [18] | Override 2.1 kA ±15% [14], not used |
 
-The PDG5 catalog number was chosen here to match the 1,200 A PXR case. No separate listing was found for the
-PDG2 number.
+The project owner specified the main: MPS-8XX family (MPS-832 at 3,200 A), PXR 25 LSIG, flat short delay
+with I²t off, and adjustable instantaneous off. The original brief did not name a trip unit.
+
+The project owner verified the three Power Defense catalog numbers against Eaton's listings [18].
 
 Both Schneider feeders use MicroLogic 6.0 A. At or above the override, they clear within 25 ms [4].
 
@@ -40,14 +41,14 @@ in 0.5 steps, plus OFF [7], also from an excerpt.
 |---|---:|---|---|
 | PJ → JJ | 36.3 kA | Schneider 0100DB0501, Table 15, page 43 [8] | Yes, in the bulletin |
 | RJ → JJ | 65 kA | Same | Yes, in the bulletin |
-| HND → HKD | 18 kA | Eaton IA01200002E, January 2024, Table 2, page 24 | Same value in the August 2016 revision [9] |
-| PDG5 → PDG2 | 30 kA | Same, Table 1, page 11 | No |
-| PDG6 → PDG2 | 65 kA | Same, Table 1, page 11 | No |
-| Magnum → HND | Total | Same, Table 9, page 55 | 2016 revision [9] gives total for the older MDS-8XX, not the MPS-8XX |
-| Magnum → PDG5 or PDG6 | Unverified | None | No |
+| HND → HKD | 18 kA | Eaton IA01200002E, January 2024, Table 2, page 24 | Yes [16] |
+| PDG5 → PDG2 | 30 kA | Same, Table 1, page 11 | Yes [16] |
+| PDG6 → PDG2 | 65 kA | Same, Table 1, page 11 | Yes [16] |
+| Magnum → HND | Total | Same, Table 9, page 55 | Yes, marked "T" [16] |
+| Magnum → PDG5 or PDG6 | Unverified | Not in the bulletin. Tables 8 to 10 cover Series C/G feeders only | Yes [16] |
 
 Eaton's guide uses the next larger row when a trip rating is not listed: 400 A for the HKD. The PDG6 limit is
-for the 1,600 A row. Its breaker-to-breaker limits are test data. Its power-breaker results come from trip curves with
+for the 700 to 1,600 A column, which includes the 1,200 A setting. Its breaker-to-breaker limits are test data. Its power-breaker results come from trip curves with
 instantaneous off, and are total up to the main's interrupting rating. The feeder's own 65 kA rating
 still applies. The [Schneider coordination record](../results/coordination-480V.md) covers how that table was used.
 
@@ -56,16 +57,32 @@ still applies. The [Schneider coordination record](../results/coordination-480V.
 Points were read from the vector drawings in the PDFs and stored in `cases.toml`. As a check, the reading
 reproduces the printed override tolerances and delay settings within about 1%.
 
-| Prospective current | HND clears by [11] | PDG5 clears by [13] | HKD clears by [12] |
-|---|---:|---:|---:|
-| 30.71 kA (100 MVA) | 29.1 ms | 29.7 ms | 7.8 ms |
-| 37.30 kA (350 MVA) | 25.7 ms | 27.7 ms | 7.3 ms |
+| Prospective current | HND clears by [11] | PDG5 clears by [13] | PDG6 clears by [19] | HKD clears by [12] |
+|---|---:|---:|---:|---:|
+| 30.71 kA (100 MVA) | 29.1 ms | 29.7 ms | 24.1 ms | 7.8 ms |
+| 37.30 kA (350 MVA) | 25.7 ms | 27.7 ms | 22.9 ms | 7.3 ms |
 
-- These are maximum total clearing times. No minimum is published for the overrides.
-- The later Digitrip 310+ unit has a different override, 14.4 kA ±20% [11]. It is also certain to act at every
-  study fault. Confirm which unit the HND312T32W has.
-- **Missing:** Magnum PXR (TD013172EN) and PDG6 (TD012068EN). The Magnum PXR short delay is adjustable from 50 to
-  500 ms [15], but nominal settings are not minimum trip times, so they are not used.
+These are maximum total clearing times. No minimum is published for the overrides. The later Digitrip 310+ unit has a
+different override, 14.4 kA ±20% [11]. It is also certain to act at every study fault. Confirm which unit the
+HND312T32W has.
+
+**Flat short delay,** minimum trip / maximum clearing in ms:
+
+| Setting | HND | PDG5 | PDG6 | Magnum PXR |
+|---|---:|---:|---:|---:|
+| Fastest | – / 52 | 25 / 85 | 25 / 60 | 25 / 60 |
+| 0.1 s | Not used | Not used | 60 / 100 | 60 / 100 |
+| 0.11 s | – | – | Not used | 66 / 110 |
+| 0.15 s | – | – | Not used | 90 / 150 |
+| 0.16 s | – | – | Not used | 112 / 160 |
+| 0.2 s | Not used | Not used | Not used | 150 / 200 |
+
+- The drawing and the printed tolerance differ in two places. The less favourable value is used: PDG5 at 0.05 s
+  is drawn to 85 ms (the note gives 75), and the Magnum at 0.2 s is drawn from 150 ms (the note gives 160).
+- The PXR 25 sets its delay in 10 ms steps. Its tolerance is +0/−40% from 0.10 to 0.15 s, +0/−30% from 0.16 to
+  0.19 s and +0/−20% from 0.20 s [17].
+- The Magnum's fixed instantaneous functions apply to the MPSC, MPNC and PD-SB breakers [17]. Table 15 shows none for
+  the MPS-832 [16].
 
 ## Retired: Eaton LCL
 
@@ -90,11 +107,11 @@ excerpt). The manufacturing status of the LCL3225 itself was not confirmed.
 2. **Main timing:** the MicroLogic 6.0 X is assumed to match the published 6.0 A times.
 3. **RJ delay:** the study uses setting 0 (20 ms minimum trip). The bulletin gives no minimum for use with the
    JJ. If the RJ needs 0.1 s, it clears by 140 ms and the main needs 0.3 s, clearing by 320 ms.
-4. **Eaton documents:** Eaton's site refused automated downloads. The January 2024 tables were read by the project
-   owner, not here. The curves came from distributor copies, which may not be the latest revisions.
-5. **Eaton E2–E4:** the Magnum pairings, PDG6 override and 1,200 A setting, PDG6 feeder conductor protection and PDG2
-   rating are unverified. E4 cannot be evaluated until the two missing curves are supplied.
-6. **MV protection:** the recloser must not reclose onto a transformer or switchboard fault. SEL-651R
+4. **Magnum with PDG5 or PDG6:** no manufacturer selectivity result. The margins are calculated from trip bands.
+5. **Switchboard withstand time:** the board has an assumed current rating but no duration. It must withstand the
+   fault until the main clears, up to 110 ms (E4), 160 ms (E4b) or 200 ms (S3).
+6. **Feeder conductors:** protection by the PDG6 is not checked.
+7. **MV protection:** the recloser must not reclose onto a transformer or switchboard fault. SEL-651R
    settings, clearing time and asymmetrical duty are not evaluated.
 
 ## Follow-up options
@@ -103,7 +120,7 @@ excerpt). The manufacturing status of the LCL3225 itself was not confirmed.
   the main. That would cut S3's switchboard fault time from 200 to 80 ms.
 - **PowerPacT PK feeder.** Table 15 [8] gives 50 kA with the JJ. Its 24 kA ±10% override [4] clears a PDU fault in
   25 ms, so the main could stay at 0.1 s. Its 50 kA rating leaves only 3.48 kA of interrupting margin.
-- **Arc-flash energy** at the switchboard for S1 and S3.
+- **Arc-flash energy** at the switchboard for S1, S3, E4 and E4b.
 
 ## Sources
 
@@ -122,3 +139,7 @@ excerpt). The manufacturing status of the LCL3225 itself was not confirmed.
 13. [Eaton TD012067EN](https://rexel-cdn.com/Products/Eaton/PDG53M1200E3RN.pdf?i=4CEA860D-7306-44C3-AF97-4F724E9D3B6F), Power Defense Frame 5 curves, February 2019, distributor copy. Table 4 and Figures 22 and 25
 14. [Eaton TD012064EN](https://media.distributordatasolutions.com/csv_eaton/2020q2/documents/8d92ca0bf399cfc8f9fa1222c85c441118a290f8.pdf), Power Defense Frame 2 curves, December 2019, distributor copy. Figure 26
 15. [Eaton MN013015EN](https://econtent.adhq.com/dam/Original/1098/EATON_MAUX2_User_Manual.pdf), Magnum PXR trip unit manual, October 2024, distributor copy
+16. Eaton [IA01200002E](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/molded-case-circuit-breakers/selective-coordination-application-paper-ia01200002e.pdf), January 2024, Tables 1, 2, 9 and 15
+17. Eaton [TD013172EN](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/circuit-breakers/magnum-pxr/magnum-pxr-tcc-td013172en-2023_05.pdf), Magnum PXR curves, March 2025, pages 7, 14, 16 and 26
+18. [Eaton 480 V coordination checks](E4-sources.md), project owner's record
+19. Eaton [TD012068EN](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/molded-case-circuit-breakers/power-defense-molded-case-circuit-breakers/power-defense-time-current-curve-frame6-pd6-td012068en.pdf), Power Defense Frame 6 curves, November 2019, pages 5 and 19

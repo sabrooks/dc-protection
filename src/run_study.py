@@ -6,7 +6,7 @@ from math import inf, sqrt
 
 import polars as pl
 
-from coordination import SHORT_TIME, evaluate, margin_ms
+from coordination import evaluate, short_time, smallest_margin_ms
 from events import replay_f2
 from hand_check import CABLE_OHM, fault_ka, source_mva_at
 from network import CONFIG, REPO, solve_fault
@@ -82,11 +82,13 @@ def config_rows() -> list[dict]:
 
 
 def margin_rows() -> list[dict]:
-    """Every supported Schneider delay pair for a PDU A fault with the strongest source."""
+    """Smallest margin at any current, for each feeder setting and main delay."""
     f2 = ka("F2", max(CONFIG["source_mva"]))
-    return [{"feeder": f, "feeder_delay_s": fd, "main_delay_s": md,
-             "margin_ms": margin_ms(f, fd, md, f2), "main_clear_ms": SHORT_TIME[md][1]}
-            for f in ("PJ", "RJ") for fd in SHORT_TIME for md in SHORT_TIME]
+    pairs = [("MTZ2", "PJ"), ("MTZ2", "RJ"), ("MPS", "HND"), ("MPS", "PDG5"), ("MPS", "PDG6")]
+    return [{"main": m, "feeder": f, "feeder_delay": fd, "main_delay": md,
+             "smallest_margin_ms": smallest_margin_ms(m, md, f, fd, f2),
+             "main_clear_ms": short_time(m)[md][1]}
+            for m, f in pairs for fd in short_time(f) for md in short_time(m)]
 
 
 def timing_rows() -> list[dict]:
@@ -101,7 +103,7 @@ def main():
     RESULTS.mkdir(exist_ok=True)
     tables = {"fault_currents": fault_rows(), "equipment_duty": duty_rows(),
               "source_sweep": sweep_rows(), "configurations": config_rows(),
-              "schneider_margins": margin_rows(), "f2_timing": timing_rows()}
+              "timing_margins": margin_rows(), "f2_timing": timing_rows()}
     for name, rows in tables.items():
         df = pl.DataFrame(rows, infer_schema_length=None)
         out = RESULTS / f"{name}.csv"

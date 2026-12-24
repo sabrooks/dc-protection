@@ -6,7 +6,7 @@ source_mva,item,model,duty_ka,rating_ka,margin_ka,passes
 100,PJ,"Schneider PowerPacT PJL36120U44A, MicroLogic 6.0 A",36.4507,65.0,28.5493,true
 100,RJ,"Schneider PowerPacT RJF36120U44A, MicroLogic 6.0 A",36.4507,65.0,28.5493,true
 100,JJ,Schneider PowerPacT JJL36225,30.7059,65.0,34.2941,true
-100,MPS,"Eaton Magnum PXR MPS-8XX, 3,200 A",36.4507,85.0,48.5493,true
+100,MPS,"Eaton Magnum PXR MPS-832, PXR 25 LSIG",36.4507,85.0,48.5493,true
 100,HND,"Eaton HND312T32W, Digitrip RMS 310",36.4507,65.0,28.5493,true
 100,HKD,Eaton HKD3225,30.7059,65.0,34.2941,true
 100,PDG5,"Eaton PDG53M1200E2NN, PXR 20",36.4507,65.0,28.5493,true
@@ -19,7 +19,7 @@ source_mva,item,model,duty_ka,rating_ka,margin_ka,passes
 350,PJ,"Schneider PowerPacT PJL36120U44A, MicroLogic 6.0 A",46.5181,65.0,18.4819,true
 350,RJ,"Schneider PowerPacT RJF36120U44A, MicroLogic 6.0 A",46.5181,65.0,18.4819,true
 350,JJ,Schneider PowerPacT JJL36225,37.2959,65.0,27.7041,true
-350,MPS,"Eaton Magnum PXR MPS-8XX, 3,200 A",46.5181,85.0,38.4819,true
+350,MPS,"Eaton Magnum PXR MPS-832, PXR 25 LSIG",46.5181,85.0,38.4819,true
 350,HND,"Eaton HND312T32W, Digitrip RMS 310",46.5181,65.0,18.4819,true
 350,HKD,Eaton HKD3225,37.2959,65.0,27.7041,true
 350,PDG5,"Eaton PDG53M1200E2NN, PXR 20",46.5181,65.0,18.4819,true

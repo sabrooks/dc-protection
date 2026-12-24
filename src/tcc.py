@@ -31,16 +31,37 @@ def band(amps, settings: dict, delay: str, override: dict | None = None):
     return low, high
 
 
-def hnd_band(amps):
-    """Eaton HND, Digitrip RMS 310, at its 300 ms short delay. No lower bound on the override."""
-    i, c, s = np.asarray(amps, dtype=float), EATON["HND"], CONFIG["curves"]["hnd"]
-    multiple = i / s["in_a"]
+def hnd_band(amps, delay: str):
+    """Eaton HND, Digitrip RMS 310."""
+    c, s = EATON["HND"], CONFIG["curves"]["hnd"]
+    multiple = np.asarray(amps, dtype=float) / s["in_a"]
     low, high = (_line(c[k], multiple) for k in ("long_min", "long_max"))
-    low = np.where(i >= s["isd_a"] * (1 - c["short_tol"]), c["short_ms"][0], low)
-    high = np.where(i >= s["isd_a"] * (1 + c["short_tol"]), c["short_ms"][1], high)
-    low = np.where(i >= c["override_min_ka"] * 1e3, 0.0, low)
-    on = i >= c["clear"][0][0] * 1e3
-    return low / 1e3, np.where(on, interpolate(c["clear"], np.maximum(i, 1) / 1e3), high) / 1e3
+    return _eaton_short(amps, low, high, s["isd_a"], delay, c)
+
+
+def pxr_band(amps, settings: dict, delay: str, device: str):
+    """Eaton PXR trip unit: PDG6 feeder or Magnum main.
+
+    Long-delay pickup is 110 % of Ir, +/-5 %, with time tolerance -30 % to 0.
+    """
+    i = np.asarray(amps, dtype=float)
+    long_time = 1e3 * settings["tr_s"] * (6 * settings["ir_a"] / i) ** 2
+    low = np.where(i >= 1.045 * settings["ir_a"], 0.7 * long_time, NEVER)
+    high = np.where(i >= 1.155 * settings["ir_a"], long_time, NEVER)
+    return _eaton_short(amps, low, high, settings["isd_a"], delay, EATON[device])
+
+
+def _eaton_short(amps, low, high, isd, delay, c):
+    """Add the flat short delay and, if the breaker has one, the fixed override. Returns seconds."""
+    i = np.asarray(amps, dtype=float)
+    lo_ms, hi_ms = c["short"][delay]
+    low = np.where(i >= isd * (1 - c["short_tol"]), lo_ms, low)
+    high = np.where(i >= isd * (1 + c["short_tol"]), hi_ms, high)
+    if "clear" in c:
+        low = np.where(i >= c["override_min_ka"] * 1e3, 0.0, low)
+        on = i >= c["clear"][0][0] * 1e3
+        high = np.where(on, np.minimum(high, interpolate(c["clear"], i / 1e3)), high)
+    return low / 1e3, high / 1e3
 
 
 def hkd_band(amps):
