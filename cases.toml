@@ -1,0 +1,100 @@
+# Study configuration. All values are synthetic study assumptions (outline/ brief, sections 1-3).
+# Network impedances live in model/lv_path.dss; src/hand_check.py restates them independently.
+
+# Three-phase short-circuit strength at 13.8 kV. The brief used 500 MVA for the strong source, but
+# its 20.92 kA exceeds the 16 kA recloser rating (docs/devices.md).
+source_mva = [100, 350]
+sweep_mva = { start = 100, stop = 350, step = 5 }
+fault_r_ohm = 1e-6              # per phase; the solver needs a small nonzero fault resistance
+
+[board]
+sccr_ka = 42.0                  # existing assembly, rms symmetrical at 480 V
+sccr_alternative_ka = 65.0
+
+[faults]                        # intended primary and backup devices
+F1 = { bus = "swbd", primary = "M", backup = "MV" }
+F2 = { bus = "pdua", primary = "A", backup = "M" }
+F3 = { bus = "brend", primary = "A1", backup = "A" }
+F4 = { bus = "pdub", primary = "B", backup = "M" }
+
+[loads_kw]                      # by feeder
+A = 600.0                       # 100 on branch A1 + 500 on other branches
+B = 600.0
+
+# Published interrupting ratings at 480 V, kA rms symmetrical. Sources: docs/devices.md.
+# "bus" is where the device is installed, which sets its duty.
+[devices]
+MV = { model = "G&W Viper-ST, SEL-651R", bus = "hv", interrupting_ka = 16.0 }
+MTZ2 = { model = "Schneider MasterPacT MTZ2-32 H1, MicroLogic 6.0 X", bus = "swbd", interrupting_ka = 65.0 }
+PJ = { model = "Schneider PowerPacT PJL36120U44A, MicroLogic 6.0 A", bus = "swbd", interrupting_ka = 65.0, override_ka = 10.0, override_tol = 0.10 }
+RJ = { model = "Schneider PowerPacT RJF36120U44A, MicroLogic 6.0 A", bus = "swbd", interrupting_ka = 65.0, override_ka = 48.0, override_tol = 0.15 }
+JJ = { model = "Schneider PowerPacT JJL36225", bus = "pdua", interrupting_ka = 65.0 }
+MPS = { model = "Eaton Magnum PXR MPS-8XX, 3,200 A", bus = "swbd", interrupting_ka = 85.0 }
+HND = { model = "Eaton HND312T32W, Digitrip RMS 310", bus = "swbd", interrupting_ka = 65.0 }
+HKD = { model = "Eaton HKD3225", bus = "pdua", interrupting_ka = 65.0 }
+PDG5 = { model = "Eaton PDG53M1200E2NN, PXR 20", bus = "swbd", interrupting_ka = 65.0 }
+PDG2 = { model = "Eaton PDG23M0225B2NN, PXR 10", bus = "pdua", interrupting_ka = 65.0 }
+PDG6 = { model = "Eaton PDG63M1600D4MN, PXR 20D", bus = "swbd", interrupting_ka = 65.0 }
+
+# Study configurations. branch_limit_ka is the published feeder-to-branch selectivity limit.
+# main_pair is the evidence for main-to-feeder selectivity. Delays are short-time settings in
+# seconds. Eaton has none: no published Magnum PXR trip band could be read, so E4 stays pending.
+[configs]
+S1 = { maker = "Schneider", purpose = "Original design", main = "MTZ2", feeder = "PJ", branch = "JJ", branch_limit_ka = 36.3, main_pair = "unverified", feeder_delay = "0", main_delay = "0.1" }
+S2 = { maker = "Schneider", purpose = "Feeder replaced", main = "MTZ2", feeder = "RJ", branch = "JJ", branch_limit_ka = 65.0, main_pair = "unverified", feeder_delay = "0", main_delay = "0.1" }
+S3 = { maker = "Schneider", purpose = "Feeder replaced, main retimed", main = "MTZ2", feeder = "RJ", branch = "JJ", branch_limit_ka = 65.0, main_pair = "unverified", feeder_delay = "0", main_delay = "0.2" }
+E1 = { maker = "Eaton", purpose = "Legacy baseline", main = "MPS", feeder = "HND", branch = "HKD", branch_limit_ka = 18.0, main_pair = "conditional" }
+E2 = { maker = "Eaton", purpose = "Modern replacement", main = "MPS", feeder = "PDG5", branch = "PDG2", branch_limit_ka = 30.0, main_pair = "unverified" }
+E3 = { maker = "Eaton", purpose = "Improved selectivity", main = "MPS", feeder = "PDG6", branch = "PDG2", branch_limit_ka = 65.0, main_pair = "unverified" }
+E4 = { maker = "Eaton", purpose = "Timing optimization, pending curves", main = "MPS", feeder = "PDG6", branch = "PDG2", branch_limit_ka = 65.0, main_pair = "unverified" }
+
+# Schneider timing. Instantaneous is OFF on the main and feeder, as the selectivity table assumes.
+# MicroLogic short-time element, I2t off, by delay setting: [minimum trip, maximum clearing] in ms.
+# Published for the 6.0 A; assumed for the main's 6.0 X.
+[short_time]
+"0" = [20.0, 80.0]
+"0.1" = [80.0, 140.0]
+"0.2" = [140.0, 200.0]
+"0.3" = [230.0, 320.0]
+"0.4" = [350.0, 500.0]
+
+[override]
+clear_ms = 25.0                 # maximum, at or above a feeder's override
+
+# Read from the vector artwork of Eaton's published curves; sources in docs/devices.md. Times in ms.
+# The axes were checked against the override tolerances printed on the same pages.
+# "clear" is maximum total clearing [kA, ms] once the fixed override is certain to operate.
+# The PDG6 and Magnum PXR are absent because no readable copy of their curves was found.
+[eaton_curves.HND]              # TD012029EN page 16, SC-5376-92A
+clear = [[16.27, 81.0], [16.52, 70.6], [17.32, 60.3], [18.74, 50.7], [20.95, 42.5], [24.22, 35.7], [28.95, 30.3], [35.81, 26.2], [45.88, 23.2], [60.9, 21.4]]
+override_min_ka = 11.9
+long_min = [[1.0, 299500.0], [7.25, 5040.0]]     # [multiple of In, ms]
+long_max = [[1.20, 297700.0], [8.99, 5640.0]]
+short_ms = [250.0, 300.0]       # 300 ms setting, the longest available
+short_tol = 0.10
+
+[eaton_curves.PDG5]             # TD012067EN page 26, Figure 22; page 29 has the same curve for PXR 20
+clear = [[16.54, 50.0], [17.06, 44.9], [19.99, 34.9], [29.93, 30.0], [39.95, 27.0], [49.9, 24.5], [59.98, 23.0]]
+
+[eaton_curves.HKD]              # TD012034EN page 17, SC-4118-87B; [A, ms] at In = 225 A
+min = [[240, 2995000.0], [260, 998000.0], [430, 199800.0], [680, 59900.0], [900, 31000.0], [1130, 20000.0]]
+max = [[330, 2995000.0], [380, 998000.0], [730, 150000.0], [1130, 50000.0], [2250, 10000.0], [2251, 100.0], [4270, 17.3], [49240, 6.5]]
+magnetic_min_a = 1125           # 5 x In setting, before the -20 % tolerance
+
+# Assumed settings used only to draw the trip curves: pickups in A, long-time delay at 6 x Ir in s.
+[curves]
+feeder = { ir_a = 1200, tr_s = 4.0, isd_a = 6000 }
+main = { ir_a = 3200, tr_s = 8.0, isd_a = 12800 }
+jj_magnetic_a = [1125, 2250]    # published hold and trip currents
+hnd = { in_a = 1200, isd_a = 6000 }
+
+# Illustrative times from the brief. They test the event logic only; the study uses published times.
+[timing]
+a_trip_ms = 20.0
+a_clear_ms = 50.0               # total, from fault inception
+m_opening_ms = 50.0             # from trip command to cleared
+
+[timing.cases]
+baseline = { m_trip_ms = 30.0, a_sticks = false }
+revised = { m_trip_ms = 150.0, a_sticks = false }
+stuck_a = { m_trip_ms = 150.0, a_sticks = true }

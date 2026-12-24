@@ -1,0 +1,52 @@
+# Selective coordination in data centers under increasing utility fault levels
+
+When a utility connection gets stronger, do the breakers in a data center still trip in the right order?
+This study tests one 480 V path with Schneider and Eaton breakers, from 100 to 350 MVA. Rising fault current
+can invalidate a protection design even when every breaker keeps enough interrupting capacity.
+
+- **The original Schneider design passes its published selectivity limit at 265 MVA.** The legacy Eaton
+  design and its like-for-like modern replacement are not covered at any strength studied.
+- **Both manufacturers fix it at the feeder.** The Schneider RJ and the larger-frame Eaton PDG6 are published as
+  selective to 65 kA with their branch breakers.
+- **The Schneider fix has a side effect.** The main must be retimed, so switchboard faults last up to 200 ms
+  instead of 140 ms. The Eaton equivalent is not calculated, because two trip curves are missing.
+
+**[Read the report](report.md)**
+
+![Fault current against each published selectivity limit](figures/fig2_source_strength.png)
+
+Main-to-feeder selectivity is conditional for the legacy Eaton design and unverified for all others, so
+no design is claimed as fully coordinated. The path is a 1.2 MW portion of the
+[10 MW data hall](https://github.com/sabrooks/dc-contingency).
+
+## Reproduce
+
+Requires [uv](https://docs.astral.sh/uv/). OpenDSS runs natively on macOS through
+[DSS-Python](https://github.com/dss-extensions/DSS-Python).
+
+```sh
+uv sync
+uv run python src/run_study.py      # writes the tables in results/
+uv run python src/build_report.py   # figures and report.md
+uv run pytest
+```
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `outline/` | Original project brief |
+| `docs/devices.md` | Breakers, data sources, open issues and follow-up options |
+| `cases.toml` | Sources, faults, ratings, trip times Eaton curve points and the seven configurations |
+| `model/lv_path.dss` | Source, transformer, cables and loads |
+| `src/hand_check.py` | Independent fault currents and source-strength thresholds |
+| `src/network.py` | Fault and load-flow solves, with the current through each device |
+| `src/coordination.py` | Feeder clearing times and Schneider margins |
+| `src/events.py` | Event logic from the brief, tested with its illustrative times |
+| `src/run_study.py` | Runs every case and writes the CSVs |
+| `src/tcc.py`, `src/fig_oneline.py`, `src/fig_results.py` | Trip-curve bands and figures |
+| `src/build_report.py` | Fills `report.template.md` to write `report.md` |
+| `report.template.md` | Report narrative; edit this, not `report.md` |
+| `results/` | Generated CSVs. `coordination-480V.md` is written by hand |
+
+All network values are study assumptions for a synthetic system. Code is [MIT](LICENSE).

@@ -1,0 +1,15 @@
+source_mva,config,maker,purpose,main,feeder,branch,close_in_ka,branch_end_ka,branch_limit_ka,branch_margin_ka,branch_covered,branch_end_covered,limit_reached_mva,main_pair,feeder_clear_ms,margin_ms,main_clear_ms,block_b
+100,S1,Schneider,Original design,MTZ2,PJ,JJ,30.7059,23.5348,36.3,5.5941,true,true,264.7395,unverified,25.0,55.0,140.0,retained in timing model
+100,S2,Schneider,Feeder replaced,MTZ2,RJ,JJ,30.7059,23.5348,65.0,34.2941,true,true,,unverified,80.0,0.0,140.0,at risk
+100,S3,Schneider,"Feeder replaced, main retimed",MTZ2,RJ,JJ,30.7059,23.5348,65.0,34.2941,true,true,,unverified,80.0,60.0,200.0,retained in timing model
+100,E1,Eaton,Legacy baseline,MPS,HND,HKD,30.7059,23.5348,18.0,-12.7059,false,false,26.2681,conditional,29.1044,,,retained if Eaton's conditions are met
+100,E2,Eaton,Modern replacement,MPS,PDG5,PDG2,30.7059,23.5348,30.0,-0.7059,false,true,91.3524,unverified,29.7212,,,not established
+100,E3,Eaton,Improved selectivity,MPS,PDG6,PDG2,30.7059,23.5348,65.0,34.2941,true,true,,unverified,,,,not established
+100,E4,Eaton,"Timing optimization, pending curves",MPS,PDG6,PDG2,30.7059,23.5348,65.0,34.2941,true,true,,unverified,,,,not established
+350,S1,Schneider,Original design,MTZ2,PJ,JJ,37.2959,26.6877,36.3,-0.9959,false,true,264.7395,unverified,25.0,55.0,140.0,retained in timing model
+350,S2,Schneider,Feeder replaced,MTZ2,RJ,JJ,37.2959,26.6877,65.0,27.7041,true,true,,unverified,80.0,0.0,140.0,at risk
+350,S3,Schneider,"Feeder replaced, main retimed",MTZ2,RJ,JJ,37.2959,26.6877,65.0,27.7041,true,true,,unverified,80.0,60.0,200.0,retained in timing model
+350,E1,Eaton,Legacy baseline,MPS,HND,HKD,37.2959,26.6877,18.0,-19.2959,false,false,26.2681,conditional,25.6824,,,retained if Eaton's conditions are met
+350,E2,Eaton,Modern replacement,MPS,PDG5,PDG2,37.2959,26.6877,30.0,-7.2959,false,true,91.3524,unverified,27.6858,,,not established
+350,E3,Eaton,Improved selectivity,MPS,PDG6,PDG2,37.2959,26.6877,65.0,27.7041,true,true,,unverified,,,,not established
+350,E4,Eaton,"Timing optimization, pending curves",MPS,PDG6,PDG2,37.2959,26.6877,65.0,27.7041,true,true,,unverified,,,,not established

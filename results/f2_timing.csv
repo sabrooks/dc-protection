@@ -1,0 +1,4 @@
+case,a_open_ms,m_open_ms,fault_cleared_ms,margin_ms,faulted_block_lost_kw,healthy_lost_kw,total_lost_kw
+baseline,50.0,80.0,50.0,-20.0,600.0,600.0,1200.0
+revised,50.0,,50.0,100.0,600.0,0.0,600.0
+stuck_a,,200.0,200.0,,600.0,600.0,1200.0

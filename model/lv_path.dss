@@ -1,0 +1,39 @@
+! One radial 480 V supply path. All ratings are study assumptions (see cases.toml).
+! Python overrides the values marked [run] and adds the fault.
+!
+!   Vsource.source ── HV 13.8 kV ──[T1 2.5 MVA]── SWBD 480 V (F1) ─┬─ Line.A ── PDUA (F2) ─┬─ Line.A1 ── BREND (F3)
+!                     ^ MV relay                 ^ M               │  ^ A                  │  ^ A1       Load.A1
+!                                                                  │                       └─ Load.Aother
+!                                                                  └─ Line.B ── PDUB (F4) ─── Load.B
+!                                                                     ^ B
+! Breakers are measurement points (^), not circuit elements. Connection impedance at M is neglected,
+! so M carries the T1 secondary current.
+
+Clear
+Set DefaultBaseFrequency=60
+
+! ---- Utility: 1.0 pu Thevenin source, X/R = 10.
+! Zero sequence is set equal to positive as a placeholder. Define it before any ground-fault study.
+New Circuit.lv_path  basekv=13.8  pu=1.0  angle=0  phases=3  bus1=hv
+~ MVAsc3=350  MVAsc1=350  x1r1=10  x0r0=10            ! [run] MVAsc3/MVAsc1
+
+! ---- T1: |Z| = 5.75 %, X/R = 8, so R = 0.7132 % (split equally) and X = 5.7056 %. Nominal tap.
+! No-load losses and magnetizing current neglected. Neutral solidly grounded.
+New Transformer.T1  phases=3  windings=2  buses=[hv swbd.1.2.3.0]  conns=[delta wye]
+~ kVs=[13.8 0.48]  kVAs=[2500 2500]  XHL=5.7056  %Rs=[0.3566 0.3566]
+~ %NoLoadLoss=0  %imag=0  taps=[1.0 1.0]
+
+! ---- Cables: total ohms per phase, no shunt capacitance. Zero sequence is a placeholder, as above.
+New Line.A   bus1=swbd  bus2=pdua   phases=3  length=1  units=none  r1=0.002  x1=0.001  r0=0.002  x0=0.001  c1=0  c0=0
+New Line.B   bus1=swbd  bus2=pdub   phases=3  length=1  units=none  r1=0.002  x1=0.001  r0=0.002  x0=0.001  c1=0  c0=0
+New Line.A1  bus1=pdua  bus2=brend  phases=3  length=1  units=none  r1=0.004  x1=0.001  r0=0.004  x0=0.001  c1=0  c0=0
+
+! ---- Loads: constant P and Q, 0.98 lagging. Disabled for the fault benchmarks; the load-flow
+! check enables them.
+New Load.A1      phases=3  bus1=brend  conn=wye  kV=0.48  model=1  kW=100  PF=0.98  Vminpu=0.90  Vmaxpu=1.10  enabled=no  ! [run]
+New Load.Aother  phases=3  bus1=pdua   conn=wye  kV=0.48  model=1  kW=500  PF=0.98  Vminpu=0.90  Vmaxpu=1.10  enabled=no  ! [run]
+New Load.B       phases=3  bus1=pdub   conn=wye  kV=0.48  model=1  kW=600  PF=0.98  Vminpu=0.90  Vmaxpu=1.10  enabled=no  ! [run]
+
+Set VoltageBases=[13.8 0.48]
+CalcVoltageBases
+Set Mode=Snapshot  ControlMode=Off  MaxIterations=50  Tolerance=1e-9
